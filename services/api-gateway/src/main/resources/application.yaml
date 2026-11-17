@@ -1,3 +1,36 @@
+server:
+  port: 8080
 spring:
   application:
     name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:5173"
+                allowedMethods: "*"
+                allowedHeaders: "*"
+          routes:
+            - id: user-auth
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
+            - id: club-events
+              uri: ${EVENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/clubs/*/events/**
+            - id: club-service
+              uri: ${CLUB_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/clubs/**
+            - id: event-service
+              uri: ${EVENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/events/**
+            - id: registration-service
+              uri: ${REGISTRATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/registrations/**
