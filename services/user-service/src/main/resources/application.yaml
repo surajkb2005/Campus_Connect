@@ -11,3 +11,13 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+app:
+  jwt:
+    # Dev-only default so it runs locally. Set JWT_SECRET in Docker/production.
+    # Must be 32+ characters, and identical in every service that validates tokens.
+    secret: ${JWT_SECRET:dev-only-campusconnect-secret-change-me-32chars-min}
+    expiration-minutes: 120
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
