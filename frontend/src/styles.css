@@ -124,3 +124,99 @@ button { cursor: pointer; }
   .dashboard-shell { padding-left: 18px; padding-right: 18px; }
   .dashboard-content h1 { font-size: 47px; }
 }
+
+/* Application navigation and role-aware dashboard shortcuts */
+.dashboard-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #ecebf4;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .82);
+}
+.dashboard-nav a {
+  padding: 9px 13px;
+  border-radius: 7px;
+  color: #858497;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .18s, background .18s;
+}
+.dashboard-nav a:hover,
+.dashboard-nav a.active {
+  color: #5e52bd;
+  background: #f1efff;
+}
+.dashboard-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.shortcut-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-height: 116px;
+  padding: 18px;
+  border: 1px solid #ecebf4;
+  border-radius: 13px;
+  background: #fff;
+}
+.shortcut-icon {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  color: #6c5bdb;
+  background: #eeeaff;
+  font-size: 16px;
+}
+.shortcut-orange {
+  color: #b97942;
+  background: #fff2e5;
+}
+.shortcut-card b {
+  color: #39394f;
+  font-size: 11px;
+}
+.shortcut-card p {
+  margin: 5px 0 8px;
+  color: #9292a2;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.shortcut-card small {
+  color: #aaa8bb;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.profile-page-content {
+  margin-top: clamp(55px, 9vh, 95px);
+}
+.profile-page-card {
+  margin-top: 30px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-header {
+    flex-wrap: wrap;
+    row-gap: 15px;
+  }
+  .dashboard-nav {
+    order: 3;
+    width: 100%;
+  }
+  .dashboard-nav a {
+    flex: 1;
+    text-align: center;
+  }
+  .dashboard-shortcuts {
+    grid-template-columns: 1fr;
+  }
+}

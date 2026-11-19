@@ -1,16 +1,14 @@
 # CampusConnect Frontend
 
-React + Vite frontend for the CampusConnect MVP. This starter implements the student login and registration flow against the existing Spring Boot API Gateway.
+React + Vite frontend for the CampusConnect MVP. This frontend implements student registration/login, shared authentication state, session restoration, protected routes, role-specific dashboard routes, and a read-only profile page.
 
 ## Requirements
 
 - Node.js 20 or later
-- The CampusConnect API Gateway running at `http://localhost:8080`
+- CampusConnect API Gateway running at `http://localhost:8080`
 - User Service reachable through the Gateway
 
 ## Run locally
-
-From this directory:
 
 ```powershell
 npm install
@@ -18,8 +16,6 @@ npm run dev
 ```
 
 Open `http://localhost:5173`.
-
-The Gateway CORS configuration in this repository currently permits `http://localhost:5173`.
 
 ## API configuration
 
@@ -29,16 +25,29 @@ By default, the frontend calls `http://localhost:8080`. To change it, copy `.env
 VITE_API_BASE_URL=http://localhost:8080
 ```
 
-Restart the Vite development server after changing environment variables.
+Restart Vite after changing environment variables.
 
-## Implemented flow
+## Authentication and routes
 
-- Student registration: `POST /api/auth/register`
-- Login: `POST /api/auth/login`
-- Current profile: `GET /api/users/me` with `Authorization: Bearer <token>`
-- Logout: clears the browser session token
+- `POST /api/auth/register` — student registration. The frontend does not send a role; the backend assigns `STUDENT`.
+- `POST /api/auth/login` — login and JWT issuance.
+- `GET /api/users/me` — restore/validate the current session and retrieve the authenticated profile.
+- `PUT /api/users/me` — API client helper is prepared for profile editing; the current profile screen is read-only until the backend DTO fields are confirmed.
 
-The registration request intentionally does not send a role. The backend assigns `STUDENT` to self-registered users. The JWT is stored in `sessionStorage`, so it is cleared when the browser tab's session ends. The frontend calls `/api/users/me` on reload to validate an existing session.
+The JWT is stored in `sessionStorage` under `cc_token`. Protected API requests automatically attach `Authorization: Bearer <token>`. The app validates a saved token with `/api/users/me` on startup. A 401 response from a protected API call clears the local session.
+
+Routes:
+
+| Route | Access |
+|---|---|
+| `/login` | Public; redirects signed-in users to their dashboard |
+| `/register` | Public; redirects signed-in users to their dashboard |
+| `/student/dashboard` | Authenticated `STUDENT` |
+| `/admin/dashboard` | Authenticated `ADMIN` |
+| `/profile` | Any authenticated user |
+| `/` | Redirects to the correct dashboard or login |
+
+Global roles are `STUDENT` and `ADMIN`. Club coordinator permissions are club-specific and must be checked by the backend through Club Service; they are not a self-selected registration role.
 
 ## Build
 

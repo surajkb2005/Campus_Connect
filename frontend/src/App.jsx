@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { fetchMyProfile, loginStudent, registerStudent } from './api.js';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import AppRoutes from './routes/AppRoutes.jsx';
 
 const initialRegistration = {
   name: '',
@@ -259,16 +261,29 @@ function RegisterForm({ onRegister, onShowLogin }) {
   );
 }
 
-function AuthPage({ onLogin, onRegister }) {
-  const [mode, setMode] = useState('login');
-  const [registeredEmail, setRegisteredEmail] = useState('');
-  const [registrationNotice, setRegistrationNotice] = useState('');
+function AuthPage({ mode }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login, register } = useAuth();
+  const initialEmail = location.state?.email || '';
+  const successMessage = location.state?.message || '';
+
+  async function handleLogin(credentials) {
+    const user = await login(credentials);
+    const requestedPath = location.state?.from?.pathname;
+    const dashboardPath = user.role === 'ADMIN' ? '/admin/dashboard' : '/student/dashboard';
+    navigate(requestedPath || dashboardPath, { replace: true });
+  }
 
   async function handleRegister(formData) {
-    await onRegister(formData);
-    setRegisteredEmail(formData.email);
-    setRegistrationNotice('Your account was created successfully. Sign in with your new credentials.');
-    setMode('login');
+    await register(formData);
+    navigate('/login', {
+      replace: true,
+      state: {
+        email: formData.email,
+        message: 'Your account was created successfully. Sign in with your new credentials.',
+      },
+    });
   }
 
   return (
@@ -279,9 +294,14 @@ function AuthPage({ onLogin, onRegister }) {
         <div className="form-panel-top"><span>YOUR CAMPUS. YOUR COMMUNITY.</span><span className="secure-label"><i /> SECURE ACCESS</span></div>
         <div className="form-content" key={mode}>
           {mode === 'login' ? (
-            <LoginForm onLogin={onLogin} onShowRegister={() => { setRegistrationNotice(''); setMode('register'); }} initialEmail={registeredEmail} successMessage={registrationNotice} />
+            <LoginForm
+              onLogin={handleLogin}
+              onShowRegister={() => navigate('/register')}
+              initialEmail={initialEmail}
+              successMessage={successMessage}
+            />
           ) : (
-            <RegisterForm onRegister={handleRegister} onShowLogin={() => setMode('login')} />
+            <RegisterForm onRegister={handleRegister} onShowLogin={() => navigate('/login')} />
           )}
         </div>
         <div className="form-panel-bottom"><span>© {new Date().getFullYear()} CAMPUSCONNECT</span><span>MADE FOR STUDENT LIFE</span></div>
@@ -290,32 +310,96 @@ function AuthPage({ onLogin, onRegister }) {
   );
 }
 
-function Dashboard({ user, onLogout }) {
-  const initials = (user?.name || 'Student')
+function getInitials(name) {
+  return (name || 'Campus User')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('');
+}
+
+function DashboardHeader({ role }) {
+  const { logout } = useAuth();
+  const dashboardPath = role === 'ADMIN' ? '/admin/dashboard' : '/student/dashboard';
+
+  return (
+    <header className="dashboard-header">
+      <BrandMark />
+      <nav className="dashboard-nav" aria-label="Main navigation">
+        <NavLink to={dashboardPath} end>Dashboard</NavLink>
+        <NavLink to="/profile">My Profile</NavLink>
+      </nav>
+      <button className="logout-button" onClick={logout}>Sign out <span>↗</span></button>
+    </header>
+  );
+}
+
+function Dashboard({ role }) {
+  const { user } = useAuth();
+  const isAdmin = role === 'ADMIN';
+  const firstName = user?.name?.trim().split(/\s+/)[0] || (isAdmin ? 'Admin' : 'Student');
+  const dashboardTitle = isAdmin ? 'ADMIN WORKSPACE' : 'STUDENT WORKSPACE';
 
   return (
     <main className="dashboard-shell">
-      <header className="dashboard-header"><BrandMark /><button className="logout-button" onClick={onLogout}>Sign out <span>↗</span></button></header>
+      <DashboardHeader role={role} />
       <section className="dashboard-content">
-        <div className="welcome-badge"><span /> AUTHENTICATED SESSION</div>
-        <h1>You're connected,<br /><em>{user?.name?.split(' ')[0] || 'Student'}.</em></h1>
-        <p className="dashboard-lead">Your CampusConnect account is ready. This is the starting point for your campus dashboard.</p>
+        <div className="welcome-badge"><span /> {dashboardTitle}</div>
+        <h1>Welcome back,<br /><em>{firstName}.</em></h1>
+        <p className="dashboard-lead">
+          {isAdmin
+            ? 'Your administrator account is ready. Platform approvals and campus-wide management will live here.'
+            : 'Your CampusConnect account is ready. Discover clubs, find campus events, and keep track of your activities here.'}
+        </p>
         <div className="profile-card">
-          <div className="avatar">{initials}</div>
+          <div className="avatar">{getInitials(user?.name)}</div>
           <div className="profile-main"><span className="profile-label">SIGNED IN AS</span><h2>{user?.name}</h2><p>{user?.email}</p></div>
-          <span className={`role-pill ${user?.role === 'ADMIN' ? 'admin-role' : ''}`}>{user?.role || 'STUDENT'}</span>
+          <span className={`role-pill ${isAdmin ? 'admin-role' : ''}`}>{user?.role || role}</span>
           <div className="profile-details">
             <div><span>DEPARTMENT</span><b>{user?.department || '—'}</b></div>
             <div><span>SEMESTER</span><b>{user?.semester || '—'}</b></div>
             <div><span>ACCOUNT</span><b className="account-active"><i /> Active</b></div>
           </div>
         </div>
-        <div className="next-step-card"><div className="next-step-icon">✳</div><div><b>Your campus space is coming together.</b><p>Club discovery, event listings, and your personal dashboard will connect here next.</p></div></div>
+        <div className="dashboard-shortcuts">
+          <article className="shortcut-card">
+            <span className="shortcut-icon">{isAdmin ? '⌘' : '✳'}</span>
+            <div><b>{isAdmin ? 'Club approvals' : 'Explore clubs'}</b><p>{isAdmin ? 'Review and manage club requests.' : 'Find communities and request to join.'}</p><small>COMING NEXT</small></div>
+          </article>
+          <article className="shortcut-card">
+            <span className="shortcut-icon shortcut-orange">✦</span>
+            <div><b>{isAdmin ? 'Event approvals' : 'Campus events'}</b><p>{isAdmin ? 'Review events submitted by coordinators.' : 'Discover events happening on campus.'}</p><small>COMING NEXT</small></div>
+          </article>
+        </div>
+      </section>
+      <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
+    </main>
+  );
+}
+
+function ProfilePage() {
+  const { user } = useAuth();
+  const role = user?.role || 'STUDENT';
+
+  return (
+    <main className="dashboard-shell">
+      <DashboardHeader role={role} />
+      <section className="dashboard-content profile-page-content">
+        <div className="welcome-badge"><span /> ACCOUNT SETTINGS</div>
+        <h1>My <em>profile.</em></h1>
+        <p className="dashboard-lead">Your CampusConnect account information.</p>
+        <div className="profile-card profile-page-card">
+          <div className="avatar">{getInitials(user?.name)}</div>
+          <div className="profile-main"><span className="profile-label">ACCOUNT HOLDER</span><h2>{user?.name}</h2><p>{user?.email}</p></div>
+          <span className={`role-pill ${role === 'ADMIN' ? 'admin-role' : ''}`}>{role}</span>
+          <div className="profile-details">
+            <div><span>DEPARTMENT</span><b>{user?.department || '—'}</b></div>
+            <div><span>SEMESTER</span><b>{user?.semester || '—'}</b></div>
+            <div><span>GLOBAL ROLE</span><b>{role}</b></div>
+          </div>
+        </div>
+        <div className="next-step-card"><div className="next-step-icon">✳</div><div><b>Profile editing is the next enhancement.</b><p>Your profile is currently read-only. We will connect the edit form to PUT /api/users/me after confirming the backend request fields.</p></div></div>
       </section>
       <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
     </main>
@@ -323,52 +407,9 @@ function Dashboard({ user, onLogout }) {
 }
 
 export default function App() {
-  const [auth, setAuth] = useState(() => ({ token: sessionStorage.getItem('cc_token') || '', user: null }));
-  const [checkingSession, setCheckingSession] = useState(Boolean(sessionStorage.getItem('cc_token')));
-
-  useEffect(() => {
-    const token = sessionStorage.getItem('cc_token');
-    if (!token) return;
-
-    let active = true;
-    fetchMyProfile(token)
-      .then((user) => {
-        if (active) setAuth({ token, user });
-      })
-      .catch(() => {
-        sessionStorage.removeItem('cc_token');
-        if (active) setAuth({ token: '', user: null });
-      })
-      .finally(() => {
-        if (active) setCheckingSession(false);
-      });
-
-    return () => { active = false; };
-  }, []);
-
-  async function handleLogin(credentials) {
-    const result = await loginStudent(credentials);
-    if (!result?.token || !result?.user) {
-      throw new Error('The login response did not contain a token and user profile.');
-    }
-    sessionStorage.setItem('cc_token', result.token);
-    setAuth({ token: result.token, user: result.user });
-  }
-
-  async function handleRegister(formData) {
-    await registerStudent(formData);
-  }
-
-  function handleLogout() {
-    sessionStorage.removeItem('cc_token');
-    setAuth({ token: '', user: null });
-  }
-
-  if (checkingSession) {
-    return <div className="loading-screen"><div className="loading-mark"><span /><span /><span /><span /></div><p>Checking your session...</p></div>;
-  }
-
-  return auth.token && auth.user
-    ? <Dashboard user={auth.user} onLogout={handleLogout} />
-    : <AuthPage onLogin={handleLogin} onRegister={handleRegister} />;
+  return (
+    <AuthProvider>
+      <AppRoutes AuthPage={AuthPage} DashboardPage={Dashboard} ProfilePage={ProfilePage} />
+    </AuthProvider>
+  );
 }
