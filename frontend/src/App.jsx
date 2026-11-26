@@ -388,26 +388,45 @@ function Dashboard({ role }) {
             </div>
           </section>
 
-          <div className="student-section-heading">
-            <div><span className="profile-label">YOUR CAMPUS LIFE</span><h2>Make it yours.</h2></div>
-            <Link className="club-text-link" to="/clubs">Explore clubs <span aria-hidden="true">↗</span></Link>
+          <div className="student-section-heading dashboard-feature-heading">
+            <div>
+              <span className="profile-label">FEATURE TRACKER</span>
+              <h2>What can you do?</h2>
+            </div>
+            <p>Available features have an action button. Planned features are marked clearly.</p>
           </div>
           <div className="student-activity-grid">
-            <Link className="student-activity-card student-activity-card-link" to="/my-clubs">
-              <span className="student-activity-icon">✳</span>
-              <span className="student-feature-status">VIEW MEMBERSHIPS</span>
-              <h3>My clubs</h3>
-              <p>Track club memberships and the status of your join requests.</p>
+            <Link className="student-activity-card student-activity-card-link" to="/clubs">
+              <div className="student-card-topline">
+                <span className="student-activity-icon">⌕</span>
+                <span className="feature-status feature-status-ready">AVAILABLE</span>
+              </div>
+              <h3>Explore clubs</h3>
+              <p>Browse approved campus clubs and request to join.</p>
+              <span className="student-card-action">Browse clubs <span aria-hidden="true">→</span></span>
             </Link>
-            <article className="student-activity-card">
-              <span className="student-activity-icon student-activity-orange">✦</span>
-              <span className="student-feature-status">COMING SOON</span>
+            <Link className="student-activity-card student-activity-card-link" to="/my-clubs">
+              <div className="student-card-topline">
+                <span className="student-activity-icon student-activity-green">✳</span>
+                <span className="feature-status feature-status-ready">AVAILABLE</span>
+              </div>
+              <h3>My clubs</h3>
+              <p>Track memberships and see the status of your requests.</p>
+              <span className="student-card-action">View memberships <span aria-hidden="true">→</span></span>
+            </Link>
+            <article className="student-activity-card student-activity-card-planned">
+              <div className="student-card-topline">
+                <span className="student-activity-icon student-activity-orange">✦</span>
+                <span className="feature-status">IN DEVELOPMENT</span>
+              </div>
               <h3>My registrations</h3>
               <p>See the campus events you have registered for, all in one place.</p>
             </article>
-            <article className="student-activity-card">
-              <span className="student-activity-icon student-activity-green">◷</span>
-              <span className="student-feature-status">COMING SOON</span>
+            <article className="student-activity-card student-activity-card-planned">
+              <div className="student-card-topline">
+                <span className="student-activity-icon student-activity-purple">◷</span>
+                <span className="feature-status">IN DEVELOPMENT</span>
+              </div>
               <h3>Upcoming events</h3>
               <p>Discover what is happening on campus and plan what you want to attend.</p>
             </article>
@@ -421,14 +440,10 @@ function Dashboard({ role }) {
   return (
     <main className="dashboard-shell">
       <DashboardHeader role={role} />
-      <section className="dashboard-content">
+      <section className="dashboard-content admin-dashboard-content">
         <div className="welcome-badge"><span /> {dashboardTitle}</div>
         <h1>Welcome back,<br /><em>{firstName}.</em></h1>
-        <p className="dashboard-lead">
-          {isAdmin
-            ? 'Your administrator account is ready. Platform approvals and campus-wide management will live here.'
-            : 'Your CampusConnect account is ready. Discover clubs, find campus events, and keep track of your activities here.'}
-        </p>
+        <p className="dashboard-lead">Your admin workspace. Open an available feature to manage campus activity.</p>
         <div className="profile-card">
           <div className="avatar">{getInitials(user?.name)}</div>
           <div className="profile-main"><span className="profile-label">SIGNED IN AS</span><h2>{user?.name}</h2><p>{user?.email}</p></div>
@@ -439,14 +454,19 @@ function Dashboard({ role }) {
             <div><span>ACCOUNT</span><b className="account-active"><i /> Active</b></div>
           </div>
         </div>
+        <div className="student-section-heading dashboard-feature-heading">
+          <div><span className="profile-label">FEATURE TRACKER</span><h2>Admin tools</h2></div>
+          <p>Available tools are ready to use. Upcoming tools are still in development.</p>
+        </div>
         <div className="dashboard-shortcuts">
-          <article className="shortcut-card">
-            <span className="shortcut-icon">{isAdmin ? '⌘' : '✳'}</span>
-            <div><b>{isAdmin ? 'Club approvals' : 'Explore clubs'}</b><p>{isAdmin ? 'Review and manage club requests.' : 'Find communities and request to join.'}</p><small>COMING NEXT</small></div>
-          </article>
-          <article className="shortcut-card">
+          <Link className="shortcut-card shortcut-card-link" to="/admin/clubs">
+            <span className="shortcut-icon">⌘</span>
+            <div className="shortcut-copy"><b>Club approvals</b><p>Review club requests and assign coordinators.</p><span className="feature-status feature-status-ready">AVAILABLE</span></div>
+            <span className="shortcut-action">Open <span aria-hidden="true">→</span></span>
+          </Link>
+          <article className="shortcut-card shortcut-card-planned">
             <span className="shortcut-icon shortcut-orange">✦</span>
-            <div><b>{isAdmin ? 'Event approvals' : 'Campus events'}</b><p>{isAdmin ? 'Review events submitted by coordinators.' : 'Discover events happening on campus.'}</p><small>COMING NEXT</small></div>
+            <div className="shortcut-copy"><b>Event approvals</b><p>Review events submitted by coordinators.</p><span className="feature-status">IN DEVELOPMENT</span></div>
           </article>
         </div>
       </section>
