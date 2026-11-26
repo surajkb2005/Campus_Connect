@@ -341,6 +341,66 @@ function Dashboard({ role }) {
   const firstName = user?.name?.trim().split(/\s+/)[0] || (isAdmin ? 'Admin' : 'Student');
   const dashboardTitle = isAdmin ? 'ADMIN WORKSPACE' : 'STUDENT WORKSPACE';
 
+  if (!isAdmin) {
+    return (
+      <main className="dashboard-shell">
+        <DashboardHeader role={role} />
+        <section className="dashboard-content student-dashboard-content">
+          <div className="welcome-badge"><span /> YOUR STUDENT DASHBOARD</div>
+          <div className="student-dashboard-heading">
+            <div>
+              <h1>Welcome back,<br /><em>{firstName}.</em></h1>
+              <p className="dashboard-lead">Your campus life starts here. Keep your profile close and find your place in the campus community.</p>
+            </div>
+            <div className="student-avatar" aria-hidden="true">{getInitials(user?.name)}</div>
+          </div>
+
+          <section className="student-account-card" aria-label="Your student profile">
+            <div className="student-account-heading">
+              <div>
+                <span className="profile-label">YOUR CAMPUS CONNECT ACCOUNT</span>
+                <h2>{user?.name || 'Student'}</h2>
+                <p>{user?.email}</p>
+              </div>
+              <span className="role-pill">STUDENT</span>
+            </div>
+            <div className="student-account-details">
+              <div><span>DEPARTMENT</span><b>{user?.department || 'Not provided'}</b></div>
+              <div><span>SEMESTER</span><b>{user?.semester || 'Not provided'}</b></div>
+              <NavLink to="/profile">View profile <span aria-hidden="true">↗</span></NavLink>
+            </div>
+          </section>
+
+          <div className="student-section-heading">
+            <div><span className="profile-label">YOUR CAMPUS LIFE</span><h2>Make it yours.</h2></div>
+            <p>Your activity will show up here as campus features become available.</p>
+          </div>
+          <div className="student-activity-grid">
+            <article className="student-activity-card">
+              <span className="student-activity-icon">✳</span>
+              <span className="student-feature-status">COMING SOON</span>
+              <h3>My clubs</h3>
+              <p>Keep track of the communities you join and membership requests you make.</p>
+            </article>
+            <article className="student-activity-card">
+              <span className="student-activity-icon student-activity-orange">✦</span>
+              <span className="student-feature-status">COMING SOON</span>
+              <h3>My registrations</h3>
+              <p>See the campus events you have registered for, all in one place.</p>
+            </article>
+            <article className="student-activity-card">
+              <span className="student-activity-icon student-activity-green">◷</span>
+              <span className="student-feature-status">COMING SOON</span>
+              <h3>Upcoming events</h3>
+              <p>Discover what is happening on campus and plan what you want to attend.</p>
+            </article>
+          </div>
+        </section>
+        <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
+      </main>
+    );
+  }
+
   return (
     <main className="dashboard-shell">
       <DashboardHeader role={role} />
