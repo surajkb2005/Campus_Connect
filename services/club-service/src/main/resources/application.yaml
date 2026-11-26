@@ -11,3 +11,7 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+app:
+  jwt:
+    # Must match the User Service secret. Override this default outside local development.
+    secret: ${JWT_SECRET:dev-only-campusconnect-secret-change-me-32chars-min}
