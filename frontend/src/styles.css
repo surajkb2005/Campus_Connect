@@ -202,6 +202,459 @@ button { cursor: pointer; }
 .profile-page-card {
   margin-top: 30px;
 }
+.club-page-content {
+  max-width: 1040px;
+  margin-top: clamp(45px, 7vh, 75px);
+}
+.club-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.club-page-heading h1 {
+  margin: 15px 0 10px;
+  color: #24243d;
+  font: 800 clamp(37px, 5vw, 55px)/1.08 'Manrope', sans-serif;
+  letter-spacing: -2px;
+}
+.club-page-heading h1 em {
+  color: var(--purple);
+  font-style: normal;
+}
+.club-page-heading .dashboard-lead {
+  max-width: 620px;
+}
+.club-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.club-primary-link,
+.club-secondary-link,
+.club-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.club-primary-link,
+.club-button-primary {
+  border-color: var(--purple);
+  color: #fff;
+  background: var(--purple);
+}
+.club-primary-link:hover,
+.club-button-primary:hover:not(:disabled) {
+  background: var(--purple-dark);
+  transform: translateY(-1px);
+}
+.club-secondary-link {
+  border-color: #e6e4f0;
+  color: #5e52bd;
+  background: #fff;
+}
+.club-secondary-link:hover {
+  border-color: #c9c4ed;
+  background: #f7f6ff;
+}
+.club-primary-link:disabled,
+.club-button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+.club-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 530px;
+  height: 46px;
+  padding: 0 14px;
+  margin: 0 0 20px;
+  border: 1px solid #e8e7f0;
+  border-radius: 9px;
+  color: #8988a0;
+  background: #fff;
+}
+.club-search span {
+  font-size: 21px;
+}
+.club-search input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  color: #34344d;
+  background: transparent;
+  font-size: 11px;
+}
+.club-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.club-card,
+.club-approval-card,
+.club-panel,
+.club-detail-card,
+.club-success-card {
+  border: 1px solid #ecebf4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(37, 34, 84, .035);
+}
+.club-card {
+  display: flex;
+  min-height: 205px;
+  flex-direction: column;
+  padding: 20px;
+}
+.club-card-topline,
+.club-detail-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.club-category {
+  color: #6a5bd0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+.club-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 20px;
+  color: #77768a;
+  background: #f1f0f5;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.club-status-pending {
+  color: #9a6b27;
+  background: #fff4df;
+}
+.club-status-approved {
+  color: #39815f;
+  background: #eaf7ef;
+}
+.club-status-rejected {
+  color: #a64c55;
+  background: #fff0f1;
+}
+.club-card h2 {
+  margin: 17px 0 7px;
+  color: #292941;
+  font: 800 17px 'Manrope', sans-serif;
+}
+.club-card h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.club-card h2 a:hover {
+  color: var(--purple);
+}
+.club-card > p,
+.club-approval-card > p {
+  margin: 0;
+  color: #858598;
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.club-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.club-membership-note {
+  color: #858598;
+  font-size: 9px;
+  text-transform: capitalize;
+}
+.club-text-link,
+.club-back-link {
+  color: #5e52bd;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.club-text-link:hover,
+.club-back-link:hover {
+  text-decoration: underline;
+}
+.club-text-link span {
+  margin-left: 4px;
+}
+.club-empty-state {
+  padding: 30px;
+  border: 1px dashed #dedcea;
+  border-radius: 12px;
+  color: #858598;
+  background: rgba(255, 255, 255, .7);
+  font-size: 11px;
+  text-align: center;
+}
+.club-message {
+  padding: 11px 13px;
+  margin: 0 0 15px;
+  border: 1px solid #f4d6da;
+  border-radius: 8px;
+  color: #a94450;
+  background: #fff6f6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.club-message-success {
+  border-color: #ccebdd;
+  color: #287c5a;
+  background: #f2fbf6;
+}
+.club-back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+.club-detail-card {
+  padding: clamp(22px, 5vw, 42px);
+}
+.club-detail-card h1 {
+  margin: 21px 0 13px;
+  color: #292941;
+  font: 800 clamp(30px, 5vw, 48px)/1.12 'Manrope', sans-serif;
+  letter-spacing: -1.5px;
+}
+.club-detail-description {
+  max-width: 720px;
+  margin: 0;
+  color: #77778c;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.club-contact {
+  margin: 20px 0 0;
+  color: #858598;
+  font-size: 10px;
+}
+.club-contact a {
+  color: #5e52bd;
+}
+.club-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-top: 24px;
+  margin-top: 25px;
+  border-top: 1px solid #f0eff5;
+}
+.club-current-membership {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #858598;
+  font-size: 10px;
+}
+.club-approval-list {
+  display: grid;
+  gap: 14px;
+}
+.club-approval-card {
+  padding: 21px;
+}
+.club-approval-card h2 {
+  margin: 16px 0 7px;
+  color: #292941;
+  font: 800 17px 'Manrope', sans-serif;
+}
+.club-approval-card > small {
+  display: block;
+  margin-top: 10px;
+  color: #9292a2;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+.club-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #4a4b60;
+  font-size: 10px;
+  font-weight: 700;
+}
+.club-form-field input,
+.club-form-field textarea {
+  width: 100%;
+  min-height: 41px;
+  padding: 10px 12px;
+  border: 1px solid #e7e8ef;
+  border-radius: 8px;
+  outline: 0;
+  color: #28293e;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 400;
+}
+.club-form-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+.club-form-field input:focus,
+.club-form-field textarea:focus {
+  border-color: #9084e7;
+  box-shadow: 0 0 0 3px rgba(101, 84, 217, .09);
+}
+.club-approval-card .club-form-field {
+  margin-top: 19px;
+}
+.club-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.club-approval-card .club-review-actions {
+  margin-top: 14px;
+}
+.club-button-danger {
+  border-color: #f0d7da;
+  color: #a94450;
+  background: #fff;
+}
+.club-button-danger:hover:not(:disabled) {
+  background: #fff6f6;
+}
+.club-management-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 15px;
+}
+.club-panel {
+  padding: 20px;
+}
+.club-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.club-panel-heading h2 {
+  margin: 0;
+  color: #292941;
+  font: 800 15px 'Manrope', sans-serif;
+}
+.club-panel-heading > span {
+  color: #9292a2;
+  font-size: 9px;
+}
+.club-edit-form,
+.club-create-form {
+  display: grid;
+  gap: 14px;
+}
+.club-edit-form {
+  margin-top: 20px;
+}
+.club-create-form {
+  max-width: 650px;
+  padding: 24px;
+}
+.club-field-optional {
+  color: #9292a2;
+  font-size: 9px;
+  font-weight: 400;
+}
+.club-member-list {
+  margin-top: 15px;
+}
+.club-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #f0eff5;
+}
+.club-member-row b,
+.club-member-row small {
+  display: block;
+}
+.club-member-row b {
+  color: #44445a;
+  font-size: 10px;
+}
+.club-member-row small {
+  max-width: 230px;
+  margin-top: 5px;
+  color: #9292a2;
+  font-size: 8px;
+  overflow-wrap: anywhere;
+}
+.club-member-row .club-review-actions {
+  flex: 0 0 auto;
+}
+.club-member-static {
+  border-bottom: 1px solid #f0eff5;
+}
+.club-members-heading {
+  padding-top: 23px;
+  margin-top: 22px;
+  border-top: 1px solid #e9e8f0;
+}
+.club-inline-empty {
+  padding: 17px 0 5px;
+  color: #9292a2;
+  font-size: 10px;
+}
+.club-success-card {
+  max-width: 560px;
+  padding: 25px;
+}
+.club-success-card h2 {
+  margin: 16px 0 7px;
+  color: #292941;
+  font: 800 19px 'Manrope', sans-serif;
+}
+.club-success-card p {
+  margin: 0 0 20px;
+  color: #858598;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.student-activity-card-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+.student-activity-card-link:hover {
+  border-color: #d7d2f5;
+  box-shadow: 0 10px 25px rgba(37, 34, 84, .07);
+  transform: translateY(-2px);
+}
+.student-activity-card-link:focus-visible,
+.club-primary-link:focus-visible,
+.club-secondary-link:focus-visible,
+.club-button:focus-visible,
+.club-text-link:focus-visible {
+  outline: 3px solid rgba(101, 84, 217, .35);
+  outline-offset: 3px;
+}
 .student-dashboard-content {
   max-width: 1040px;
   margin-top: clamp(50px, 8vh, 85px);
@@ -254,7 +707,7 @@ button { cursor: pointer; }
 }
 .student-account-details {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr 1fr auto;
   align-items: end;
   gap: 20px;
   padding-top: 18px;
@@ -264,6 +717,9 @@ button { cursor: pointer; }
 .student-account-details div > span,
 .student-account-details div > b {
   display: block;
+}
+.student-user-id {
+  overflow-wrap: anywhere;
 }
 .student-account-details div > span {
   color: #a5a5b5;
@@ -389,6 +845,25 @@ button { cursor: pointer; }
   .student-section-heading > p {
     max-width: 100%;
   }
+  .club-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .club-heading-actions {
+    width: 100%;
+  }
+  .club-heading-actions > a {
+    flex: 1;
+  }
+  .club-grid,
+  .club-management-grid {
+    grid-template-columns: 1fr;
+  }
+  .club-current-membership {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 500px) {
   .student-dashboard-heading {
@@ -410,5 +885,22 @@ button { cursor: pointer; }
   }
   .student-account-details a {
     grid-column: 1 / -1;
+  }
+  .club-page-content {
+    margin-top: 38px;
+  }
+  .club-member-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .club-member-row .club-review-actions {
+    width: 100%;
+  }
+  .club-member-row .club-review-actions .club-button {
+    flex: 1;
+  }
+  .club-detail-actions {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

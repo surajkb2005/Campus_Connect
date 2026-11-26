@@ -29,7 +29,7 @@ async function request(path, { auth = true, ...options } = {}) {
     });
   } catch {
     throw new Error(
-      `Cannot reach the API Gateway at ${API_BASE_URL}. Make sure the gateway and User Service are running.`,
+      `Cannot reach the API Gateway at ${API_BASE_URL}. Make sure the gateway and requested service are running.`,
     );
   }
 
@@ -86,6 +86,67 @@ export function updateMyProfile(profileData) {
   return request('/api/users/me', {
     method: 'PUT',
     body: JSON.stringify(profileData),
+  });
+}
+
+export function fetchApprovedClubs() {
+  return request('/api/clubs', { auth: false, method: 'GET' });
+}
+
+export function fetchClub(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}`, { auth: false, method: 'GET' });
+}
+
+export function createClub(clubData) {
+  return request('/api/clubs', {
+    method: 'POST',
+    body: JSON.stringify(clubData),
+  });
+}
+
+export function fetchPendingClubs() {
+  return request('/api/clubs/pending', { method: 'GET' });
+}
+
+export function reviewClub(clubId, review) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/approval`, {
+    method: 'PATCH',
+    body: JSON.stringify(review),
+  });
+}
+
+export function requestClubMembership(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/join`, {
+    method: 'POST',
+  });
+}
+
+export function fetchMyClubMemberships() {
+  return request('/api/clubs/memberships/me', { method: 'GET' });
+}
+
+export function fetchClubMembershipRequests(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/membership-requests`, { method: 'GET' });
+}
+
+export function reviewClubMembership(clubId, membershipId, status) {
+  return request(
+    `/api/clubs/${encodeURIComponent(clubId)}/memberships/${encodeURIComponent(membershipId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export function fetchClubMembers(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/members`, { method: 'GET' });
+}
+
+export function updateClub(clubId, clubData) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(clubData),
   });
 }
 

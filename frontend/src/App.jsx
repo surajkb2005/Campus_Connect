@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
+import {
+  AdminClubApprovalsPage,
+  ClubDetailsPage,
+  CoordinatorClubPage,
+  CreateClubPage,
+  ExploreClubsPage,
+  MyClubsPage,
+} from './pages/ClubPages.jsx';
 
 const initialRegistration = {
   name: '',
@@ -328,6 +336,14 @@ function DashboardHeader({ role }) {
       <BrandMark />
       <nav className="dashboard-nav" aria-label="Main navigation">
         <NavLink to={dashboardPath} end>Dashboard</NavLink>
+        {role === 'ADMIN' ? (
+          <NavLink to="/admin/clubs">Club approvals</NavLink>
+        ) : (
+          <>
+            <NavLink to="/clubs">Explore clubs</NavLink>
+            <NavLink to="/my-clubs">My clubs</NavLink>
+          </>
+        )}
         <NavLink to="/profile">My Profile</NavLink>
       </nav>
       <button className="logout-button" onClick={logout}>Sign out <span>↗</span></button>
@@ -367,21 +383,22 @@ function Dashboard({ role }) {
             <div className="student-account-details">
               <div><span>DEPARTMENT</span><b>{user?.department || 'Not provided'}</b></div>
               <div><span>SEMESTER</span><b>{user?.semester || 'Not provided'}</b></div>
+              <div><span>USER ID</span><b className="student-user-id">{user?.id || '—'}</b></div>
               <NavLink to="/profile">View profile <span aria-hidden="true">↗</span></NavLink>
             </div>
           </section>
 
           <div className="student-section-heading">
             <div><span className="profile-label">YOUR CAMPUS LIFE</span><h2>Make it yours.</h2></div>
-            <p>Your activity will show up here as campus features become available.</p>
+            <Link className="club-text-link" to="/clubs">Explore clubs <span aria-hidden="true">↗</span></Link>
           </div>
           <div className="student-activity-grid">
-            <article className="student-activity-card">
+            <Link className="student-activity-card student-activity-card-link" to="/my-clubs">
               <span className="student-activity-icon">✳</span>
-              <span className="student-feature-status">COMING SOON</span>
+              <span className="student-feature-status">VIEW MEMBERSHIPS</span>
               <h3>My clubs</h3>
-              <p>Keep track of the communities you join and membership requests you make.</p>
-            </article>
+              <p>Track club memberships and the status of your join requests.</p>
+            </Link>
             <article className="student-activity-card">
               <span className="student-activity-icon student-activity-orange">✦</span>
               <span className="student-feature-status">COMING SOON</span>
@@ -457,6 +474,7 @@ function ProfilePage() {
             <div><span>DEPARTMENT</span><b>{user?.department || '—'}</b></div>
             <div><span>SEMESTER</span><b>{user?.semester || '—'}</b></div>
             <div><span>GLOBAL ROLE</span><b>{role}</b></div>
+            <div><span>USER ID</span><b className="student-user-id">{user?.id || '—'}</b></div>
           </div>
         </div>
         <div className="next-step-card"><div className="next-step-icon">✳</div><div><b>Profile editing is the next enhancement.</b><p>Your profile is currently read-only. We will connect the edit form to PUT /api/users/me after confirming the backend request fields.</p></div></div>
@@ -469,7 +487,18 @@ function ProfilePage() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppRoutes AuthPage={AuthPage} DashboardPage={Dashboard} ProfilePage={ProfilePage} />
+      <AppRoutes
+        AuthPage={AuthPage}
+        DashboardPage={Dashboard}
+        ProfilePage={ProfilePage}
+        Header={DashboardHeader}
+        ExploreClubsPage={ExploreClubsPage}
+        ClubDetailsPage={ClubDetailsPage}
+        CreateClubPage={CreateClubPage}
+        MyClubsPage={MyClubsPage}
+        AdminClubApprovalsPage={AdminClubApprovalsPage}
+        CoordinatorClubPage={CoordinatorClubPage}
+      />
     </AuthProvider>
   );
 }

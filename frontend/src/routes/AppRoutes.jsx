@@ -1,7 +1,18 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { HomeRedirect, ProtectedRoute, PublicOnlyRoute, RoleGuard } from './ProtectedRoute.jsx';
 
-export default function AppRoutes({ AuthPage, DashboardPage, ProfilePage }) {
+export default function AppRoutes({
+  AuthPage,
+  DashboardPage,
+  ProfilePage,
+  Header,
+  ExploreClubsPage,
+  ClubDetailsPage,
+  CreateClubPage,
+  MyClubsPage,
+  AdminClubApprovalsPage,
+  CoordinatorClubPage,
+}) {
   return (
     <Routes>
       <Route path="/" element={<HomeRedirect />} />
@@ -13,6 +24,11 @@ export default function AppRoutes({ AuthPage, DashboardPage, ProfilePage }) {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/clubs" element={<ExploreClubsPage Header={Header} />} />
+        <Route path="/clubs/new" element={<CreateClubPage Header={Header} />} />
+        <Route path="/clubs/:clubId" element={<ClubDetailsPage Header={Header} />} />
+        <Route path="/clubs/:clubId/manage" element={<CoordinatorClubPage Header={Header} />} />
+        <Route path="/my-clubs" element={<MyClubsPage Header={Header} />} />
 
         <Route element={<RoleGuard allowedRoles={['STUDENT']} />}>
           <Route path="/student/dashboard" element={<DashboardPage role="STUDENT" />} />
@@ -20,6 +36,7 @@ export default function AppRoutes({ AuthPage, DashboardPage, ProfilePage }) {
 
         <Route element={<RoleGuard allowedRoles={['ADMIN']} />}>
           <Route path="/admin/dashboard" element={<DashboardPage role="ADMIN" />} />
+          <Route path="/admin/clubs" element={<AdminClubApprovalsPage Header={Header} />} />
         </Route>
       </Route>
 
