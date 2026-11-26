@@ -46,5 +46,16 @@ public final class ClubDtos {
             Instant requestedAt,
             Instant updatedAt) {}
 
+    public record MyMembershipResponse(
+            UUID membershipId,
+            UUID clubId,
+            String clubName,
+            String category,
+            ClubStatus clubStatus,
+            ClubRole clubRole,
+            MembershipStatus status,
+            Instant requestedAt,
+            Instant updatedAt) {}
+
     public record CoordinatorCheckResponse(boolean isCoordinator) {}
 }

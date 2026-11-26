@@ -3,6 +3,7 @@ package com.campusconnect.club.controller;
 import com.campusconnect.club.dto.ClubDtos.ClubApprovalRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubResponse;
+import com.campusconnect.club.dto.ClubDtos.MyMembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipReviewRequest;
 import com.campusconnect.club.service.ClubService;
@@ -53,6 +54,11 @@ public class ClubController {
     @GetMapping("/{clubId}")
     public ClubResponse getClub(@PathVariable UUID clubId) {
         return clubService.getApprovedClub(clubId);
+    }
+
+    @GetMapping("/memberships/me")
+    public List<MyMembershipResponse> listMyMemberships(@AuthenticationPrincipal Jwt jwt) {
+        return clubService.listMyMemberships(userId(jwt));
     }
 
     @PatchMapping("/{clubId}/approval")

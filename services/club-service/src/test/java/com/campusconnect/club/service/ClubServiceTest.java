@@ -20,6 +20,7 @@ import com.campusconnect.club.exception.ClubApiException;
 import com.campusconnect.club.repository.ClubMembershipRepository;
 import com.campusconnect.club.repository.ClubRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,5 +122,31 @@ class ClubServiceTest {
         assertEquals(MembershipStatus.PENDING, response.status());
         assertEquals(ClubRole.MEMBER, response.clubRole());
         verify(membershipRepository).saveAndFlush(existing);
+    }
+
+    @Test
+    void studentCanReadTheirOwnMembershipStatus() {
+        UUID userId = UUID.randomUUID();
+        UUID clubId = UUID.randomUUID();
+        ClubMembership membership = new ClubMembership();
+        membership.setClubId(clubId);
+        membership.setUserId(userId);
+        membership.setClubRole(ClubRole.MEMBER);
+        membership.setStatus(MembershipStatus.APPROVED);
+        Club club = org.mockito.Mockito.mock(Club.class);
+        when(club.getId()).thenReturn(clubId);
+        when(club.getName()).thenReturn("Robotics");
+        when(club.getCategory()).thenReturn("Technical");
+        when(club.getStatus()).thenReturn(ClubStatus.APPROVED);
+        when(membershipRepository.findAllByUserIdOrderByRequestedAtDesc(userId))
+                .thenReturn(List.of(membership));
+        when(clubRepository.findAllById(List.of(clubId))).thenReturn(List.of(club));
+
+        var responses = clubService.listMyMemberships(userId);
+
+        assertEquals(1, responses.size());
+        assertEquals(clubId, responses.get(0).clubId());
+        assertEquals("Robotics", responses.get(0).clubName());
+        assertEquals(MembershipStatus.APPROVED, responses.get(0).status());
     }
 }

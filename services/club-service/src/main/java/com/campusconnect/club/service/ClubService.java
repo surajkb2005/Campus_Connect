@@ -3,6 +3,7 @@ package com.campusconnect.club.service;
 import com.campusconnect.club.dto.ClubDtos.ClubApprovalRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubResponse;
+import com.campusconnect.club.dto.ClubDtos.MyMembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipReviewRequest;
 import com.campusconnect.club.entity.Club;
@@ -116,6 +117,34 @@ public class ClubService {
                         clubId, MembershipStatus.PENDING, ClubRole.MEMBER)
                 .stream()
                 .map(this::toMembershipResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MyMembershipResponse> listMyMemberships(UUID userId) {
+        List<ClubMembership> memberships = membershipRepository.findAllByUserIdOrderByRequestedAtDesc(userId);
+        if (memberships.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> clubIds = memberships.stream().map(ClubMembership::getClubId).distinct().toList();
+        Map<UUID, Club> clubs = new java.util.HashMap<>();
+        for (Club club : clubRepository.findAllById(clubIds)) {
+            clubs.put(club.getId(), club);
+        }
+        return memberships.stream()
+                .map(membership -> {
+                    Club club = clubs.get(membership.getClubId());
+                    if (club == null) {
+                        throw new ClubApiException(
+                                HttpStatus.INTERNAL_SERVER_ERROR,
+                                "A membership record references a missing club.");
+                    }
+                    return new MyMembershipResponse(
+                            membership.getId(), club.getId(), club.getName(), club.getCategory(),
+                            club.getStatus(), membership.getClubRole(), membership.getStatus(),
+                            membership.getRequestedAt(), membership.getUpdatedAt());
+                })
                 .toList();
     }
 
