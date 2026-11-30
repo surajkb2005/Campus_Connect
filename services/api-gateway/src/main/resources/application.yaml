@@ -8,6 +8,7 @@ spring:
       server:
         webflux:
           globalcors:
+            add-to-simple-url-handler-mapping: true
             cors-configurations:
               '[/**]':
                 allowedOrigins: "http://localhost:5173"
@@ -21,7 +22,11 @@ spring:
             - id: club-events
               uri: ${EVENT_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/clubs/*/events/**
+                - Path=/api/clubs/*/events,/api/clubs/*/events/**
+            - id: club-position-applications
+              uri: ${CLUB_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/position-applications/**
             - id: club-service
               uri: ${CLUB_SERVICE_URL:http://localhost:8082}
               predicates:
@@ -29,7 +34,7 @@ spring:
             - id: event-service
               uri: ${EVENT_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/events/**
+                - Path=/api/events,/api/events/**
             - id: registration-service
               uri: ${REGISTRATION_SERVICE_URL:http://localhost:8084}
               predicates:

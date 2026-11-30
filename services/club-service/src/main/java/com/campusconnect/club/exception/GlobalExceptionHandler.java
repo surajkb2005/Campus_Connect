@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> handleIntegrity(DataIntegrityViolationException exception) {
-        return body(HttpStatus.CONFLICT, "A membership record already exists for this club and user.", null);
+        return body(HttpStatus.CONFLICT, "A conflicting club membership or position application already exists.", null);
     }
 
     private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message, Object details) {

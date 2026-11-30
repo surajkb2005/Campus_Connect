@@ -1,6 +1,6 @@
 # CampusConnect Frontend
 
-React + Vite frontend for the CampusConnect MVP. This frontend implements student registration/login, shared authentication state, session restoration, protected routes, role-specific dashboard routes, and a read-only profile page.
+React + Vite frontend for the CampusConnect MVP. It implements student registration/login, club discovery and membership requests, private position applications, coordinator tools for openings and events, public club event feeds, admin event tracking, and role-specific routes.
 
 ## Requirements
 
@@ -45,9 +45,17 @@ Routes:
 | `/student/dashboard` | Authenticated `STUDENT` |
 | `/admin/dashboard` | Authenticated `ADMIN` |
 | `/profile` | Any authenticated user |
+| `/clubs` | Any authenticated user; approved clubs |
+| `/clubs/:clubId` | Any authenticated user; club posts, openings, and own application statuses |
+| `/clubs/:clubId/manage` | Authenticated club coordinator; server verifies club-specific permissions |
+| `/events` | Any authenticated user; published club events |
+| `/my-applications` | Authenticated `STUDENT`; their own position applications |
+| `/admin/events` | Authenticated `ADMIN`; published and cancelled events |
 | `/` | Redirects to the correct dashboard or login |
 
 Global roles are `STUDENT` and `ADMIN`. Club coordinator permissions are club-specific and must be checked by the backend through Club Service; they are not a self-selected registration role.
+
+Club position openings are public to signed-in users; submitted applications and statements are private to the applicant and that club's coordinator. Event creation, editing, and cancellation are limited to the verified coordinator for the event's club. Administrators can view all event records from the event tracker.
 
 ## Build
 
@@ -56,3 +64,7 @@ npm run build
 ```
 
 The production build is written to `dist/`.
+
+## UI
+
+The interface uses a sidebar app shell (`Header` in `src/App.jsx`), a data-driven dashboard (stat cards, weekly events step chart, activity donut from `src/components/Charts.jsx`), and a shared design system in `src/styles.css` (design tokens at the top). Dashboard figures come from the existing API endpoints; if one fails, the others still render.

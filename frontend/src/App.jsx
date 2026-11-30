@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
+import Icon from './components/Icons.jsx';
+import { Donut, StepChart } from './components/Charts.jsx';
+import useDashboardData, { weeklyBuckets } from './hooks/useDashboardData.js';
 import {
   AdminClubApprovalsPage,
   ClubDetailsPage,
@@ -9,16 +12,29 @@ import {
   CreateClubPage,
   ExploreClubsPage,
   MyClubsPage,
+  MyPositionApplicationsPage,
 } from './pages/ClubPages.jsx';
+import { AdminEventsPage, ClubEventsPage } from './pages/EventPages.jsx';
 
 const initialRegistration = {
   name: '',
   email: '',
   password: '',
   confirmPassword: '',
-  department: 'Computer Science and Engineering',
-  semester: '5',
+  department: '',
+  semester: '1',
 };
+
+const departments = [
+  'Computer Science and Engineering',
+  'Information Technology',
+  'Electronics and Communication',
+  'Electrical Engineering',
+  'Mechanical Engineering',
+  'Civil Engineering',
+  'Business Administration',
+  'Arts and Sciences',
+];
 
 function BrandMark({ light = false }) {
   return (
@@ -110,13 +126,27 @@ function MarketingPanel() {
   );
 }
 
-function PasswordField({ id, label, value, onChange, placeholder = 'Enter your password', autoComplete }) {
+function Field({ id, label, icon, hint, children }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="field-control">
+        <Icon name={icon} size={18} className="field-icon" />
+        {children}
+      </div>
+      {hint && <small className="field-hint">{hint}</small>}
+    </div>
+  );
+}
+
+function PasswordField({ id, label, value, onChange, placeholder = 'Enter your password', autoComplete, hint, children }) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="field-group">
+    <div className="field">
       <label htmlFor={id}>{label}</label>
-      <div className="password-wrap">
+      <div className="field-control">
+        <Icon name="lock" size={18} className="field-icon" />
         <input
           id={id}
           type={visible ? 'text' : 'password'}
@@ -130,13 +160,42 @@ function PasswordField({ id, label, value, onChange, placeholder = 'Enter your p
           <EyeIcon visible={visible} />
         </button>
       </div>
+      {children}
+      {hint && <small className="field-hint">{hint}</small>}
+    </div>
+  );
+}
+
+function strengthOf(password) {
+  if (!password) return { score: 0, label: '' };
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+  const labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'];
+  return { score, label: password.length < 8 ? labels[0] : labels[Math.max(score, 1)] };
+}
+
+function StrengthMeter({ password }) {
+  const { score, label } = strengthOf(password);
+  if (!password) return null;
+  return (
+    <div className="strength" data-level={password.length < 8 ? 0 : score} aria-live="polite">
+      <div className="strength-bars" aria-hidden="true"><i /><i /><i /><i /></div>
+      <span>{label}</span>
     </div>
   );
 }
 
 function Alert({ type = 'error', children }) {
   if (!children) return null;
-  return <div className={`alert alert-${type}`} role={type === 'error' ? 'alert' : 'status'}>{children}</div>;
+  return (
+    <div className={`alert alert-${type}`} role={type === 'error' ? 'alert' : 'status'}>
+      <Icon name={type === 'error' ? 'shield' : 'check'} size={17} />
+      <span>{children}</span>
+    </div>
+  );
 }
 
 function LoginForm({ onLogin, onShowRegister, initialEmail = '', successMessage = '' }) {
@@ -163,24 +222,22 @@ function LoginForm({ onLogin, onShowRegister, initialEmail = '', successMessage 
   return (
     <>
       <div className="form-heading">
-        <span className="form-kicker">WELCOME BACK</span>
-        <h2>Sign in to your<br /><span>campus community.</span></h2>
-        <p>Pick up where you left off.</p>
+        <h2>Welcome back</h2>
+        <p>Sign in with your college email to pick up where you left off.</p>
       </div>
       <form className="auth-form" onSubmit={handleSubmit}>
         <Alert>{error}</Alert>
         <Alert type="success">{successMessage}</Alert>
-        <div className="field-group">
-          <label htmlFor="login-email">College email</label>
+        <Field id="login-email" label="College email" icon="mail">
           <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@college.edu" autoComplete="username" required />
-        </div>
+        </Field>
         <PasswordField id="login-password" label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
         <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? <><span className="button-spinner" /> Signing in...</> : <>Sign in <span>↗</span></>}
+          {busy ? <><span className="button-spinner" /> Signing in...</> : <>Sign in <Icon name="arrow" size={18} /></>}
         </button>
       </form>
-      <p className="switch-copy">New to CampusConnect? <button type="button" onClick={onShowRegister}>Create an account</button></p>
-      <p className="form-footnote">By continuing, you agree to use your campus account responsibly.</p>
+      <div className="or-divider"><span>or</span></div>
+      <button type="button" className="secondary-button" onClick={onShowRegister}>Create an account</button>
     </>
   );
 }
@@ -188,7 +245,6 @@ function LoginForm({ onLogin, onShowRegister, initialEmail = '', successMessage 
 function RegisterForm({ onRegister, onShowLogin }) {
   const [form, setForm] = useState(initialRegistration);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
 
   function update(field, value) {
@@ -198,7 +254,6 @@ function RegisterForm({ onRegister, onShowLogin }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-    setSuccess('');
 
     if (form.password !== form.confirmPassword) {
       setError('The passwords do not match.');
@@ -215,10 +270,9 @@ function RegisterForm({ onRegister, onShowLogin }) {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        department: form.department,
+        department: form.department.trim(),
         semester: Number(form.semester),
       });
-      setSuccess('Your student account was created. You can now sign in.');
       setForm(initialRegistration);
     } catch (err) {
       setError(err.message || 'Unable to create your account. Please try again.');
@@ -227,42 +281,46 @@ function RegisterForm({ onRegister, onShowLogin }) {
     }
   }
 
+  const mismatch = form.confirmPassword && form.password !== form.confirmPassword;
+
   return (
     <>
-      <div className="form-heading register-heading">
-        <span className="form-kicker">GET STARTED</span>
-        <h2>Make campus<br /><span>more yours.</span></h2>
-        <p>Create your student account to get connected.</p>
+      <div className="form-heading">
+        <h2>Create your account</h2>
+        <p>Join your campus community. It takes under a minute.</p>
       </div>
       <form className="auth-form register-form" onSubmit={handleSubmit}>
         <Alert>{error}</Alert>
-        <Alert type="success">{success}</Alert>
-        <div className="field-group">
-          <label htmlFor="register-name">Full name</label>
+        <Field id="register-name" label="Full name" icon="user">
           <input id="register-name" type="text" value={form.name} onChange={(event) => update('name', event.target.value)} placeholder="Your full name" autoComplete="name" maxLength={100} required />
-        </div>
-        <div className="field-group">
-          <label htmlFor="register-email">College email</label>
+        </Field>
+        <Field id="register-email" label="College email" icon="mail">
           <input id="register-email" type="email" value={form.email} onChange={(event) => update('email', event.target.value)} placeholder="you@college.edu" autoComplete="email" maxLength={150} required />
-        </div>
+        </Field>
         <div className="field-row">
-          <div className="field-group">
-            <label htmlFor="register-department">Department</label>
-            <input id="register-department" type="text" value={form.department} onChange={(event) => update('department', event.target.value)} placeholder="e.g. CSE" maxLength={100} required />
-          </div>
-          <div className="field-group semester-field">
+          <Field id="register-department" label="Department" icon="school">
+            <input id="register-department" type="text" list="department-options" value={form.department} onChange={(event) => update('department', event.target.value)} placeholder="Choose or type" maxLength={100} required />
+            <datalist id="department-options">
+              {departments.map((department) => <option key={department} value={department} />)}
+            </datalist>
+          </Field>
+          <div className="field semester-field">
             <label htmlFor="register-semester">Semester</label>
-            <select id="register-semester" value={form.semester} onChange={(event) => update('semester', event.target.value)} required>
-              {Array.from({ length: 12 }, (_, index) => index + 1).map((semester) => <option key={semester} value={semester}>{semester}{semester === 1 ? 'st' : semester === 2 ? 'nd' : semester === 3 ? 'rd' : 'th'}</option>)}
-            </select>
+            <div className="field-control no-icon">
+              <select id="register-semester" value={form.semester} onChange={(event) => update('semester', event.target.value)} required>
+                {Array.from({ length: 12 }, (_, index) => index + 1).map((semester) => <option key={semester} value={semester}>{semester}</option>)}
+              </select>
+            </div>
           </div>
         </div>
-        <PasswordField id="register-password" label="Password" value={form.password} onChange={(event) => update('password', event.target.value)} placeholder="At least 8 characters" autoComplete="new-password" />
-        <PasswordField id="register-confirm-password" label="Confirm password" value={form.confirmPassword} onChange={(event) => update('confirmPassword', event.target.value)} placeholder="Re-enter your password" autoComplete="new-password" />
+        <PasswordField id="register-password" label="Password" value={form.password} onChange={(event) => update('password', event.target.value)} placeholder="At least 8 characters" autoComplete="new-password">
+          <StrengthMeter password={form.password} />
+        </PasswordField>
+        <PasswordField id="register-confirm-password" label="Confirm password" value={form.confirmPassword} onChange={(event) => update('confirmPassword', event.target.value)} placeholder="Re-enter your password" autoComplete="new-password" hint={mismatch ? 'Passwords do not match yet.' : ''} />
         <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? <><span className="button-spinner" /> Creating account...</> : <>Create account <span>↗</span></>}
+          {busy ? <><span className="button-spinner" /> Creating account...</> : <>Create account <Icon name="arrow" size={18} /></>}
         </button>
-        <p className="role-note"><span>✓</span> New accounts are registered with the Student role.</p>
+        <p className="role-note"><Icon name="check" size={15} /> New accounts are created with the Student role.</p>
       </form>
       <p className="switch-copy">Already have an account? <button type="button" onClick={onShowLogin}>Sign in</button></p>
     </>
@@ -289,7 +347,7 @@ function AuthPage({ mode }) {
       replace: true,
       state: {
         email: formData.email,
-        message: 'Your account was created successfully. Sign in with your new credentials.',
+        message: 'Your account was created. Sign in with your new credentials.',
       },
     });
   }
@@ -298,8 +356,13 @@ function AuthPage({ mode }) {
     <main className="page-shell">
       <MarketingPanel />
       <section className="form-panel">
-        <div className="mobile-brand"><BrandMark /></div>
-        <div className="form-panel-top"><span>YOUR CAMPUS. YOUR COMMUNITY.</span><span className="secure-label"><i /> SECURE ACCESS</span></div>
+        <div className="form-panel-top">
+          <div className="mobile-brand"><BrandMark /></div>
+          <span className="top-switch">
+            {mode === 'login' ? 'New here?' : 'Have an account?'}
+            <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Create account' : 'Sign in'}</Link>
+          </span>
+        </div>
         <div className="form-content" key={mode}>
           {mode === 'login' ? (
             <LoginForm
@@ -312,7 +375,7 @@ function AuthPage({ mode }) {
             <RegisterForm onRegister={handleRegister} onShowLogin={() => navigate('/login')} />
           )}
         </div>
-        <div className="form-panel-bottom"><span>© {new Date().getFullYear()} CAMPUSCONNECT</span><span>MADE FOR STUDENT LIFE</span></div>
+        <div className="form-panel-bottom"><span>© {new Date().getFullYear()} CampusConnect</span><span className="secure-label"><i /> Secure sign-in</span></div>
       </section>
     </main>
   );
@@ -328,149 +391,246 @@ function getInitials(name) {
 }
 
 function DashboardHeader({ role }) {
-  const { logout } = useAuth();
-  const dashboardPath = role === 'ADMIN' ? '/admin/dashboard' : '/student/dashboard';
+  const { user, logout } = useAuth();
+  const isAdmin = role === 'ADMIN';
+  const dashboardPath = isAdmin ? '/admin/dashboard' : '/student/dashboard';
+  const items = isAdmin
+    ? [
+        { to: dashboardPath, label: 'Dashboard', icon: 'grid', end: true },
+        { to: '/admin/clubs', label: 'Club approvals', short: 'Approvals', icon: 'shield' },
+        { to: '/admin/events', label: 'Event tracker', short: 'Events', icon: 'calendar' },
+        { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
+      ]
+    : [
+        { to: dashboardPath, label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
+        { to: '/clubs', label: 'Explore clubs', short: 'Explore', icon: 'compass' },
+        { to: '/my-clubs', label: 'My clubs', short: 'Clubs', icon: 'users' },
+        { to: '/my-applications', label: 'Applications', short: 'Apply', icon: 'briefcase' },
+        { to: '/events', label: 'Club events', short: 'Events', icon: 'calendar' },
+        { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
+      ];
 
   return (
-    <header className="dashboard-header">
-      <BrandMark />
-      <nav className="dashboard-nav" aria-label="Main navigation">
-        <NavLink to={dashboardPath} end>Dashboard</NavLink>
-        {role === 'ADMIN' ? (
-          <NavLink to="/admin/clubs">Club approvals</NavLink>
-        ) : (
-          <>
-            <NavLink to="/clubs">Explore clubs</NavLink>
-            <NavLink to="/my-clubs">My clubs</NavLink>
-          </>
-        )}
-        <NavLink to="/profile">My Profile</NavLink>
-      </nav>
-      <button className="logout-button" onClick={logout}>Sign out <span>↗</span></button>
-    </header>
+    <>
+      <div className="mobile-bar">
+        <BrandMark />
+        <button className="icon-button" type="button" onClick={logout} aria-label="Sign out"><Icon name="logout" size={19} /></button>
+      </div>
+      <aside className="sidebar">
+        <Link to={dashboardPath} className="sidebar-brand" aria-label="CampusConnect home"><BrandMark light /></Link>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {items.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}>
+              <Icon name={item.icon} size={20} />
+              <span className="nav-label">{item.label}</span>
+              <span className="nav-short">{item.short || item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-user">
+          <NavLink to="/profile" className="sidebar-user-link" aria-label="Open your profile">
+            <span className="avatar-sm">{getInitials(user?.name)}</span>
+            <span className="sidebar-user-text">
+              <b>{user?.name || 'Campus user'}</b>
+              <small>{isAdmin ? 'Administrator' : 'Student'}</small>
+            </span>
+          </NavLink>
+          <button className="icon-button" type="button" onClick={logout} aria-label="Sign out" title="Sign out"><Icon name="logout" size={19} /></button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+function formatDay(value) {
+  return new Date(value).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function formatTime(value) {
+  return new Date(value).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function StatCard({ to, icon, value, label, note, tone = 'plain', loading }) {
+  return (
+    <Link className={`stat-card stat-${tone}`} to={to}>
+      <span className="stat-icon"><Icon name={icon} size={20} /></span>
+      <span className="stat-value">{loading ? '–' : value}</span>
+      <span className="stat-label">{label}</span>
+      <span className="stat-note">{loading ? 'Loading...' : note}</span>
+      <Icon name="arrowUp" size={18} className="stat-arrow" />
+    </Link>
+  );
+}
+
+function Legend({ segments }) {
+  return (
+    <ul className="legend">
+      {segments.map((segment) => (
+        <li key={segment.label}>
+          <i style={{ background: segment.color }} />
+          <span>{segment.label}</span>
+          <b>{segment.value}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function UpcomingList({ events, clubs, emptyText }) {
+  const names = useMemo(() => new Map(clubs.map((club) => [club.id, club.name])), [clubs]);
+  if (!events.length) return <p className="panel-empty">{emptyText}</p>;
+  return (
+    <ul className="upcoming">
+      {events.map((event) => {
+        const date = new Date(event.startsAt);
+        return (
+          <li key={event.id}>
+            <time className="date-tile" dateTime={event.startsAt}>
+              <b>{date.getDate()}</b>
+              <span>{date.toLocaleDateString(undefined, { month: 'short' })}</span>
+            </time>
+            <div>
+              <strong>{event.title}</strong>
+              <small>{names.get(event.clubId) || 'Campus club'} · {formatTime(event.startsAt)}{event.location ? ` · ${event.location}` : ''}</small>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function Dashboard({ role }) {
   const { user } = useAuth();
   const isAdmin = role === 'ADMIN';
+  const { loading, failed, data } = useDashboardData(role);
   const firstName = user?.name?.trim().split(/\s+/)[0] || (isAdmin ? 'Admin' : 'Student');
-  const dashboardTitle = isAdmin ? 'ADMIN WORKSPACE' : 'STUDENT WORKSPACE';
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
-  if (!isAdmin) {
-    return (
-      <main className="dashboard-shell">
-        <DashboardHeader role={role} />
-        <section className="dashboard-content student-dashboard-content">
-          <div className="welcome-badge"><span /> YOUR STUDENT DASHBOARD</div>
-          <div className="student-dashboard-heading">
-            <div>
-              <h1>Welcome back,<br /><em>{firstName}.</em></h1>
-              <p className="dashboard-lead">Your campus life starts here. Keep your profile close and find your place in the campus community.</p>
-            </div>
-            <div className="student-avatar" aria-hidden="true">{getInitials(user?.name)}</div>
-          </div>
+  const view = useMemo(() => {
+    if (!data) return null;
+    const now = Date.now();
+    const upcoming = data.events
+      .filter((event) => event.status !== 'CANCELLED' && new Date(event.startsAt).getTime() >= now)
+      .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+    const weeks = weeklyBuckets(data.events);
 
-          <section className="student-account-card" aria-label="Your student profile">
-            <div className="student-account-heading">
-              <div>
-                <span className="profile-label">YOUR CAMPUS CONNECT ACCOUNT</span>
-                <h2>{user?.name || 'Student'}</h2>
-                <p>{user?.email}</p>
-              </div>
-              <span className="role-pill">STUDENT</span>
-            </div>
-            <div className="student-account-details">
-              <div><span>DEPARTMENT</span><b>{user?.department || 'Not provided'}</b></div>
-              <div><span>SEMESTER</span><b>{user?.semester || 'Not provided'}</b></div>
-              <div><span>USER ID</span><b className="student-user-id">{user?.id || '—'}</b></div>
-              <NavLink to="/profile">View profile <span aria-hidden="true">↗</span></NavLink>
-            </div>
-          </section>
+    if (isAdmin) {
+      const published = data.events.filter((event) => event.status !== 'CANCELLED').length;
+      const cancelled = data.events.length - published;
+      return {
+        upcoming,
+        weeks,
+        stats: [
+          { to: '/admin/clubs', icon: 'shield', value: data.pendingClubs.length, label: 'Clubs awaiting review', note: data.pendingClubs.length ? 'Needs your decision' : 'Nothing waiting', tone: 'feature' },
+          { to: '/admin/clubs', icon: 'users', value: data.clubs.length, label: 'Approved clubs', note: 'Active on campus' },
+          { to: '/admin/events', icon: 'calendar', value: upcoming.length, label: 'Upcoming events', note: upcoming[0] ? `Next: ${formatDay(upcoming[0].startsAt)}` : 'None scheduled' },
+          { to: '/admin/events', icon: 'inbox', value: data.events.length, label: 'Events tracked', note: `${cancelled} cancelled` },
+        ],
+        donutTitle: 'Event status',
+        donutLabel: 'events',
+        segments: [
+          { label: 'Published', value: published, color: 'var(--mint)' },
+          { label: 'Cancelled', value: cancelled, color: 'var(--coral)' },
+        ],
+      };
+    }
 
-          <div className="student-section-heading dashboard-feature-heading">
-            <div>
-              <span className="profile-label">FEATURE TRACKER</span>
-              <h2>What can you do?</h2>
-            </div>
-            <p>Available features have an action button. Planned features are marked clearly.</p>
-          </div>
-          <div className="student-activity-grid">
-            <Link className="student-activity-card student-activity-card-link" to="/clubs">
-              <div className="student-card-topline">
-                <span className="student-activity-icon">⌕</span>
-                <span className="feature-status feature-status-ready">AVAILABLE</span>
-              </div>
-              <h3>Explore clubs</h3>
-              <p>Browse approved campus clubs and request to join.</p>
-              <span className="student-card-action">Browse clubs <span aria-hidden="true">→</span></span>
-            </Link>
-            <Link className="student-activity-card student-activity-card-link" to="/my-clubs">
-              <div className="student-card-topline">
-                <span className="student-activity-icon student-activity-green">✳</span>
-                <span className="feature-status feature-status-ready">AVAILABLE</span>
-              </div>
-              <h3>My clubs</h3>
-              <p>Track memberships and see the status of your requests.</p>
-              <span className="student-card-action">View memberships <span aria-hidden="true">→</span></span>
-            </Link>
-            <article className="student-activity-card student-activity-card-planned">
-              <div className="student-card-topline">
-                <span className="student-activity-icon student-activity-orange">✦</span>
-                <span className="feature-status">IN DEVELOPMENT</span>
-              </div>
-              <h3>My registrations</h3>
-              <p>See the campus events you have registered for, all in one place.</p>
-            </article>
-            <article className="student-activity-card student-activity-card-planned">
-              <div className="student-card-topline">
-                <span className="student-activity-icon student-activity-purple">◷</span>
-                <span className="feature-status">IN DEVELOPMENT</span>
-              </div>
-              <h3>Upcoming events</h3>
-              <p>Discover what is happening on campus and plan what you want to attend.</p>
-            </article>
-          </div>
-        </section>
-        <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
-      </main>
-    );
-  }
+    const count = (list, status) => list.filter((item) => item.status === status).length;
+    const joined = data.memberships.filter((item) => item.status === 'APPROVED');
+    const pending = count(data.memberships, 'PENDING');
+    const appsPending = count(data.applications, 'PENDING');
+    const segments = [
+      { label: 'Approved', value: count(data.memberships, 'APPROVED') + count(data.applications, 'APPROVED'), color: 'var(--mint)' },
+      { label: 'Pending', value: pending + appsPending, color: 'var(--amber)' },
+      { label: 'Declined', value: count(data.memberships, 'REJECTED') + count(data.applications, 'REJECTED'), color: 'var(--coral)' },
+    ];
+    return {
+      upcoming,
+      weeks,
+      stats: [
+        { to: '/my-clubs', icon: 'users', value: joined.length, label: 'Clubs joined', note: pending ? `${pending} request${pending > 1 ? 's' : ''} pending` : 'All caught up', tone: 'feature' },
+        { to: '/my-applications', icon: 'briefcase', value: data.applications.length, label: 'Applications', note: appsPending ? `${appsPending} awaiting reply` : 'None waiting' },
+        { to: '/events', icon: 'calendar', value: upcoming.length, label: 'Upcoming events', note: upcoming[0] ? `Next: ${formatDay(upcoming[0].startsAt)}` : 'Nothing scheduled' },
+        { to: '/clubs', icon: 'compass', value: data.clubs.length, label: 'Clubs to explore', note: 'Open for requests' },
+      ],
+      donutTitle: 'Your activity',
+      donutLabel: 'requests',
+      segments,
+    };
+  }, [data, isAdmin]);
 
   return (
     <main className="dashboard-shell">
       <DashboardHeader role={role} />
-      <section className="dashboard-content admin-dashboard-content">
-        <div className="welcome-badge"><span /> {dashboardTitle}</div>
-        <h1>Welcome back,<br /><em>{firstName}.</em></h1>
-        <p className="dashboard-lead">Your admin workspace. Open an available feature to manage campus activity.</p>
-        <div className="profile-card">
-          <div className="avatar">{getInitials(user?.name)}</div>
-          <div className="profile-main"><span className="profile-label">SIGNED IN AS</span><h2>{user?.name}</h2><p>{user?.email}</p></div>
-          <span className={`role-pill ${isAdmin ? 'admin-role' : ''}`}>{user?.role || role}</span>
-          <div className="profile-details">
-            <div><span>DEPARTMENT</span><b>{user?.department || '—'}</b></div>
-            <div><span>SEMESTER</span><b>{user?.semester || '—'}</b></div>
-            <div><span>ACCOUNT</span><b className="account-active"><i /> Active</b></div>
+      <section className="dashboard-content">
+        <header className="page-head">
+          <div>
+            <p className="page-date">{today}</p>
+            <h1>Welcome back, {firstName}</h1>
+            <p className="dashboard-lead">
+              {isAdmin
+                ? 'Here is what needs attention across campus clubs and events.'
+                : 'Here is what is happening across your clubs and campus.'}
+            </p>
           </div>
-        </div>
-        <div className="student-section-heading dashboard-feature-heading">
-          <div><span className="profile-label">FEATURE TRACKER</span><h2>Admin tools</h2></div>
-          <p>Available tools are ready to use. Upcoming tools are still in development.</p>
-        </div>
-        <div className="dashboard-shortcuts">
-          <Link className="shortcut-card shortcut-card-link" to="/admin/clubs">
-            <span className="shortcut-icon">⌘</span>
-            <div className="shortcut-copy"><b>Club approvals</b><p>Review club requests and assign coordinators.</p><span className="feature-status feature-status-ready">AVAILABLE</span></div>
-            <span className="shortcut-action">Open <span aria-hidden="true">→</span></span>
+          <Link className="club-primary-link" to={isAdmin ? '/admin/clubs' : '/clubs'}>
+            <Icon name={isAdmin ? 'shield' : 'compass'} size={18} />
+            {isAdmin ? 'Review clubs' : 'Explore clubs'}
           </Link>
-          <article className="shortcut-card shortcut-card-planned">
-            <span className="shortcut-icon shortcut-orange">✦</span>
-            <div className="shortcut-copy"><b>Event approvals</b><p>Review events submitted by coordinators.</p><span className="feature-status">IN DEVELOPMENT</span></div>
-          </article>
+        </header>
+
+        {failed === 'all' && <div className="club-message" role="alert">We could not load your campus data. Check that the API Gateway is running, then refresh.</div>}
+        {failed === 'some' && <div className="club-message" role="status">Some figures could not be loaded and may look low.</div>}
+
+        <div className="stat-grid">
+          {(view?.stats || Array.from({ length: 4 }, (_, index) => ({ key: index, to: '#', icon: 'sparkle', value: 0, label: 'Loading', note: '' }))).map((stat, index) => (
+            <StatCard key={stat.label + index} {...stat} loading={loading} />
+          ))}
+        </div>
+
+        <div className="insight-grid">
+          <section className="panel chart-panel" aria-labelledby="chart-title">
+            <div className="panel-head">
+              <div>
+                <h2 id="chart-title">Events coming up</h2>
+                <p>Published events per week, next six weeks</p>
+              </div>
+              <Link className="panel-link" to={isAdmin ? '/admin/events' : '/events'}>View all <Icon name="arrow" size={16} /></Link>
+            </div>
+            <StepChart data={view?.weeks || []} emptyText="No events are scheduled in the next six weeks." />
+          </section>
+
+          <section className="panel donut-panel" aria-labelledby="donut-title">
+            <div className="panel-head">
+              <div><h2 id="donut-title">{view?.donutTitle || 'Activity'}</h2><p>{isAdmin ? 'Across all clubs' : 'Memberships and applications'}</p></div>
+            </div>
+            <div className="donut-body">
+              <Donut segments={view?.segments || []} centerLabel={view?.donutLabel || ''} />
+              <Legend segments={view?.segments || []} />
+            </div>
+          </section>
+        </div>
+
+        <div className="lower-grid">
+          <section className="panel" aria-labelledby="next-title">
+            <div className="panel-head">
+              <div><h2 id="next-title">Next on campus</h2><p>The next events from approved clubs</p></div>
+            </div>
+            <UpcomingList events={(view?.upcoming || []).slice(0, 4)} clubs={data?.clubs || []} emptyText="No upcoming events yet. When a club posts one, it will show up here." />
+          </section>
+
+          <section className="panel account-panel" aria-labelledby="account-title">
+            <div className="panel-head"><div><h2 id="account-title">Your account</h2><p>{user?.email}</p></div></div>
+            <dl className="account-list">
+              <div><dt>Department</dt><dd>{user?.department || 'Not provided'}</dd></div>
+              <div><dt>Semester</dt><dd>{user?.semester || 'Not provided'}</dd></div>
+              <div><dt>Role</dt><dd>{isAdmin ? 'Administrator' : 'Student'}</dd></div>
+            </dl>
+            <Link className="panel-link" to="/profile">Open profile <Icon name="arrow" size={16} /></Link>
+          </section>
         </div>
       </section>
-      <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
     </main>
   );
 }
@@ -478,28 +638,41 @@ function Dashboard({ role }) {
 function ProfilePage() {
   const { user } = useAuth();
   const role = user?.role || 'STUDENT';
+  const isAdmin = role === 'ADMIN';
 
   return (
     <main className="dashboard-shell">
       <DashboardHeader role={role} />
       <section className="dashboard-content profile-page-content">
-        <div className="welcome-badge"><span /> ACCOUNT SETTINGS</div>
-        <h1>My <em>profile.</em></h1>
-        <p className="dashboard-lead">Your CampusConnect account information.</p>
-        <div className="profile-card profile-page-card">
-          <div className="avatar">{getInitials(user?.name)}</div>
-          <div className="profile-main"><span className="profile-label">ACCOUNT HOLDER</span><h2>{user?.name}</h2><p>{user?.email}</p></div>
-          <span className={`role-pill ${role === 'ADMIN' ? 'admin-role' : ''}`}>{role}</span>
-          <div className="profile-details">
-            <div><span>DEPARTMENT</span><b>{user?.department || '—'}</b></div>
-            <div><span>SEMESTER</span><b>{user?.semester || '—'}</b></div>
-            <div><span>GLOBAL ROLE</span><b>{role}</b></div>
-            <div><span>USER ID</span><b className="student-user-id">{user?.id || '—'}</b></div>
+        <header className="page-head">
+          <div>
+            <p className="page-date">Account</p>
+            <h1>My profile</h1>
+            <p className="dashboard-lead">Your CampusConnect account information.</p>
           </div>
+        </header>
+        <div className="profile-hero">
+          <div className="profile-hero-cover" aria-hidden="true" />
+          <div className="profile-hero-body">
+            <div className="avatar-lg">{getInitials(user?.name)}</div>
+            <div className="profile-hero-id">
+              <h2>{user?.name}</h2>
+              <p>{user?.email}</p>
+            </div>
+            <span className={`role-pill ${isAdmin ? 'admin-role' : ''}`}>{isAdmin ? 'Administrator' : 'Student'}</span>
+          </div>
+          <dl className="profile-grid">
+            <div><dt>Department</dt><dd>{user?.department || '—'}</dd></div>
+            <div><dt>Semester</dt><dd>{user?.semester || '—'}</dd></div>
+            <div><dt>Account role</dt><dd>{isAdmin ? 'Admin' : 'Student'}</dd></div>
+            <div><dt>User ID</dt><dd className="student-user-id">{user?.id || '—'}</dd></div>
+          </dl>
         </div>
-        <div className="next-step-card"><div className="next-step-icon">✳</div><div><b>Profile editing is the next enhancement.</b><p>Your profile is currently read-only. We will connect the edit form to PUT /api/users/me after confirming the backend request fields.</p></div></div>
+        <div className="next-step-card">
+          <span className="next-step-icon"><Icon name="sparkle" size={18} /></span>
+          <div><b>Profile editing is coming soon</b><p>For now your details are read-only. Contact an administrator if something needs correcting.</p></div>
+        </div>
       </section>
-      <footer className="dashboard-footer">CAMPUSCONNECT <span>YOUR CAMPUS. YOUR COMMUNITY.</span></footer>
     </main>
   );
 }
@@ -516,7 +689,10 @@ export default function App() {
         ClubDetailsPage={ClubDetailsPage}
         CreateClubPage={CreateClubPage}
         MyClubsPage={MyClubsPage}
+        MyPositionApplicationsPage={MyPositionApplicationsPage}
         AdminClubApprovalsPage={AdminClubApprovalsPage}
+        AdminEventsPage={AdminEventsPage}
+        ClubEventsPage={ClubEventsPage}
         CoordinatorClubPage={CoordinatorClubPage}
       />
     </AuthProvider>

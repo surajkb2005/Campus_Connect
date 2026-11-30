@@ -150,4 +150,85 @@ export function updateClub(clubId, clubData) {
   });
 }
 
+export function fetchOpenClubPositions(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/positions`, { auth: false, method: 'GET' });
+}
+
+export function createClubPosition(clubId, position) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/positions`, {
+    method: 'POST',
+    body: JSON.stringify(position),
+  });
+}
+
+export function reviewClubPosition(clubId, positionId, status) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/positions/${encodeURIComponent(positionId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function applyForClubPosition(clubId, positionId, statement) {
+  return request(
+    `/api/clubs/${encodeURIComponent(clubId)}/positions/${encodeURIComponent(positionId)}/applications`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ statement }),
+    },
+  );
+}
+
+export function fetchClubPositionApplications(clubId, positionId) {
+  return request(
+    `/api/clubs/${encodeURIComponent(clubId)}/positions/${encodeURIComponent(positionId)}/applications`,
+    { method: 'GET' },
+  );
+}
+
+export function reviewClubPositionApplication(clubId, positionId, applicationId, status) {
+  return request(
+    `/api/clubs/${encodeURIComponent(clubId)}/positions/${encodeURIComponent(positionId)}/applications/${encodeURIComponent(applicationId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export function fetchMyPositionApplications() {
+  return request('/api/position-applications/me', { method: 'GET' });
+}
+
+export function fetchEvents() {
+  return request('/api/events', { auth: false, method: 'GET' });
+}
+
+export function fetchAdminEvents() {
+  return request('/api/events/admin', { method: 'GET' });
+}
+
+export function fetchClubEvents(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events`, { auth: false, method: 'GET' });
+}
+
+export function createClubEvent(clubId, event) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events`, {
+    method: 'POST',
+    body: JSON.stringify(event),
+  });
+}
+
+export function updateClubEvent(clubId, eventId, event) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events/${encodeURIComponent(eventId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(event),
+  });
+}
+
+export function cancelClubEvent(clubId, eventId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events/${encodeURIComponent(eventId)}`, {
+    method: 'DELETE',
+  });
+}
+
 export { API_BASE_URL };

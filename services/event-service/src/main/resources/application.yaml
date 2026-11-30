@@ -11,3 +11,7 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-campusconnect-secret-change-me-32chars-min}
+  club-service-url: ${CLUB_SERVICE_URL:http://localhost:8082}

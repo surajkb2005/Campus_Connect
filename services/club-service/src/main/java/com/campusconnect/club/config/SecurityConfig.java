@@ -27,6 +27,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/error", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/clubs/pending").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/clubs/*/positions").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/*/positions/*/applications").hasAnyRole("STUDENT", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/positions").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/positions/*/applications").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.PATCH, "/api/clubs/*/positions/**").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.GET, "/api/position-applications/me").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.GET, "/api/clubs", "/api/clubs/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/clubs").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.POST, "/api/clubs/*/join").hasRole("STUDENT")
