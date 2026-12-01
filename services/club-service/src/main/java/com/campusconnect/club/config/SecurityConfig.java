@@ -25,8 +25,8 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/error", "/actuator/health").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/clubs/pending").hasRole("ADMIN")
+                .requestMatchers("/error", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/pending", "/api/clubs/admin").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/clubs/*/positions").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/clubs/*/positions/*/applications").hasAnyRole("STUDENT", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/clubs/*/positions").hasRole("STUDENT")

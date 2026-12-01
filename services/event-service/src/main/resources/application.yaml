@@ -15,3 +15,4 @@ app:
   jwt:
     secret: ${JWT_SECRET:dev-only-campusconnect-secret-change-me-32chars-min}
   club-service-url: ${CLUB_SERVICE_URL:http://localhost:8082}
+  internal-secret: ${INTERNAL_SERVICE_SECRET:dev-only-campusconnect-internal-secret}

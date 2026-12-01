@@ -1,0 +1,136 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - campus_net
+
+  user-service:
+    build:
+      context: ./services/user-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@campusconnect.edu}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminPassword123!}
+    networks:
+      - campus_net
+
+  club-service:
+    build:
+      context: ./services/club-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      USER_SERVICE_URL: http://user-service:8081
+    networks:
+      - campus_net
+
+  event-service:
+    build:
+      context: ./services/event-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      club-service:
+        condition: service_started
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      CLUB_SERVICE_URL: http://club-service:8082
+    networks:
+      - campus_net
+
+  registration-service:
+    build:
+      context: ./services/registration-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      event-service:
+        condition: service_started
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      USER_SERVICE_URL: http://user-service:8081
+      CLUB_SERVICE_URL: http://club-service:8082
+      EVENT_SERVICE_URL: http://event-service:8083
+    networks:
+      - campus_net
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+    restart: unless-stopped
+    depends_on:
+      - user-service
+      - club-service
+      - event-service
+      - registration-service
+    ports:
+      - "8080:8080"
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      CLUB_SERVICE_URL: http://club-service:8082
+      EVENT_SERVICE_URL: http://event-service:8083
+      REGISTRATION_SERVICE_URL: http://registration-service:8084
+    networks:
+      - campus_net
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/}
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "5173:80"
+    networks:
+      - campus_net
+
+volumes:
+  mysql_data:
+
+networks:
+  campus_net:
+    driver: bridge

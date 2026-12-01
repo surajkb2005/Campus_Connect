@@ -2,18 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   fetchApprovedClubs,
+  fetchAllClubsForAdmin,
   fetchClub,
   fetchClubMembers,
   fetchClubMembershipRequests,
   fetchClubPositionApplications,
   fetchClubEvents,
+  fetchManageClubEvents,
   fetchMyPositionApplications,
   fetchMyClubMemberships,
   fetchOpenClubPositions,
   fetchPendingClubs,
+  fetchUsersForAdmin,
   createClubEvent,
   createClubPosition,
   cancelClubEvent,
+  submitClubEvent,
   applyForClubPosition,
   requestClubMembership,
   reviewClub,
@@ -352,10 +356,10 @@ export function ClubDetailsPage({ Header }) {
     let active = true;
     Promise.all([
       fetchClub(clubId),
-      fetchMyClubMemberships(),
+      user ? fetchMyClubMemberships().catch(() => []) : Promise.resolve([]),
       fetchOpenClubPositions(clubId),
       fetchClubEvents(clubId),
-      user?.role === 'STUDENT' ? fetchMyPositionApplications() : Promise.resolve([]),
+      user?.role === 'STUDENT' ? fetchMyPositionApplications().catch(() => []) : Promise.resolve([]),
     ])
       .then(([clubResult, membershipResults, positionResults, eventResults, applicationResults]) => {
         if (!active) return;
@@ -424,9 +428,17 @@ export function ClubDetailsPage({ Header }) {
           </div>
           <h1>{club.name}</h1>
           <p className="club-detail-description">{club.description}</p>
+          {(club.coordinatorName || club.coordinatorUserId) && (
+            <p className="club-contact">
+              Coordinator: {club.coordinatorName || club.coordinatorUserId}
+              {club.coordinatorEmail ? ` (${club.coordinatorEmail})` : ''}
+            </p>
+          )}
           {club.contactEmail && <p className="club-contact">Contact: <a href={`mailto:${club.contactEmail}`}>{club.contactEmail}</a></p>}
           <div className="club-detail-actions">
-            {membership && membership.status !== 'REJECTED' ? (
+            {!user ? (
+              <Link className="club-primary-link" to="/login">Sign in to join or apply</Link>
+            ) : membership && membership.status !== 'REJECTED' ? (
               <div className="club-current-membership">
                 <span>Your status</span>
                 <StatusBadge status={membership.status} />
@@ -455,10 +467,13 @@ export function ClubDetailsPage({ Header }) {
                     <div className="club-feed-meta">
                       <time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleString()}</time>
                       <span>{event.location}</span>
+                      <span>{event.category}</span>
                     </div>
-                    <h3>{event.title}</h3>
+                    <h3><Link to={`/events/${event.id}`}>{event.title}</Link></h3>
                     <p>{event.description}</p>
-                    <small>Ends {new Date(event.endsAt).toLocaleString()}</small>
+                    <small>
+                      {event.registeredCount}/{event.capacity} registered · Ends {new Date(event.endsAt).toLocaleString()}
+                    </small>
                   </article>
                 ))}
               </div>
@@ -519,16 +534,26 @@ export function ClubDetailsPage({ Header }) {
 
 export function AdminClubApprovalsPage({ Header }) {
   const [clubs, setClubs] = useState([]);
+  const [allClubs, setAllClubs] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [coordinatorIds, setCoordinatorIds] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyClubId, setBusyClubId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function loadPendingClubs() {
+  async function loadClubAdminData() {
     setError('');
     try {
-      setClubs(await fetchPendingClubs());
+      const [pendingList, allList, userList] = await Promise.all([
+        fetchPendingClubs(),
+        fetchAllClubsForAdmin(),
+        fetchUsersForAdmin().catch(() => []),
+      ]);
+      setClubs(pendingList);
+      setAllClubs(allList);
+      setStudents(userList.filter((item) => item.role === 'STUDENT'));
     } catch (requestError) {
       setError(requestError.message || 'Unable to load club requests.');
     } finally {
@@ -536,23 +561,24 @@ export function AdminClubApprovalsPage({ Header }) {
     }
   }
 
-  useEffect(() => { loadPendingClubs(); }, []);
+  useEffect(() => { loadClubAdminData(); }, []);
 
   async function handleReview(club, status) {
     const coordinatorUserId = coordinatorIds[club.id]?.trim();
     if (status === 'APPROVED' && !coordinatorUserId) {
-      setError('Enter the initial coordinator’s user ID before approving this club.');
+      setError('Select or enter the initial coordinator before approving this club.');
       return;
     }
     setBusyClubId(club.id);
     setError('');
     setNotice('');
     try {
-      await reviewClub(club.id, {
+      const updated = await reviewClub(club.id, {
         status,
         ...(status === 'APPROVED' ? { coordinatorUserId } : {}),
       });
       setClubs((current) => current.filter((item) => item.id !== club.id));
+      setAllClubs((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setNotice(`${club.name} was ${status.toLowerCase()}.`);
     } catch (requestError) {
       setError(requestError.message || `Unable to ${status.toLowerCase()} this club.`);
@@ -561,50 +587,135 @@ export function AdminClubApprovalsPage({ Header }) {
     }
   }
 
+  const studentMap = useMemo(
+    () => new Map(students.map((student) => [student.id, student])),
+    [students],
+  );
+
+  const filteredAllClubs = statusFilter === 'ALL'
+    ? allClubs
+    : allClubs.filter((club) => club.status === statusFilter);
+
   return (
     <PageLayout Header={Header}>
       <PageHeading
         eyebrow="Administration"
-        title={<>Club approvals</>}
-        description="Review student-submitted club requests and assign an initial coordinator when approving."
+        title={<>Clubs &amp; approvals</>}
+        description="Review student-submitted club requests, assign an initial coordinator, and browse all campus clubs."
       />
       <Message type="success">{notice}</Message>
       <Message>{error}</Message>
-      {loading ? <LoadingMessage /> : clubs.length ? (
-        <div className="club-approval-list">
-          {clubs.map((club) => (
-            <article className="club-approval-card" key={club.id}>
-              <div className="club-card-topline">
-                <span className="club-category">{club.category}</span>
-                <StatusBadge status={club.status} />
-              </div>
-              <h2>{club.name}</h2>
-              <p>{club.description}</p>
-              <small>Submitted by {club.createdByUserId}</small>
-              {club.contactEmail && <small>Contact: {club.contactEmail}</small>}
-              <label className="club-form-field">
-                Initial coordinator user ID
-                <input
-                  type="text"
-                  value={coordinatorIds[club.id] || ''}
-                  onChange={(event) => setCoordinatorIds((current) => ({ ...current, [club.id]: event.target.value }))}
-                  placeholder="Paste the coordinator’s user ID"
-                  disabled={busyClubId === club.id}
-                />
-              </label>
-              <div className="club-review-actions">
-                <button type="button" className="club-button club-button-danger" onClick={() => handleReview(club, 'REJECTED')} disabled={busyClubId === club.id}>
-                  Reject
+      {loading ? <LoadingMessage /> : (
+        <>
+          {clubs.length ? (
+            <div className="club-approval-list">
+              {clubs.map((club) => {
+                const creator = studentMap.get(club.createdByUserId);
+                return (
+                  <article className="club-approval-card" key={club.id}>
+                    <div className="club-card-topline">
+                      <span className="club-category">{club.category}</span>
+                      <StatusBadge status={club.status} />
+                    </div>
+                    <h2>{club.name}</h2>
+                    <p>{club.description}</p>
+                    <small>
+                      Submitted by {creator ? `${creator.name} (${creator.email})` : club.createdByUserId}
+                    </small>
+                    {club.contactEmail && <small>Contact: {club.contactEmail}</small>}
+                    {students.length > 0 && (
+                      <label className="club-form-field">
+                        Assign initial coordinator
+                        <select
+                          value={coordinatorIds[club.id] || ''}
+                          onChange={(event) => setCoordinatorIds((current) => ({ ...current, [club.id]: event.target.value }))}
+                          disabled={busyClubId === club.id}
+                        >
+                          <option value="">Select a student...</option>
+                          {students.map((student) => (
+                            <option key={student.id} value={student.id}>
+                              {student.name} ({student.email})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <label className="club-form-field">
+                      Coordinator user ID
+                      <input
+                        type="text"
+                        value={coordinatorIds[club.id] || ''}
+                        onChange={(event) => setCoordinatorIds((current) => ({ ...current, [club.id]: event.target.value }))}
+                        placeholder="Paste or select the coordinator’s user ID"
+                        disabled={busyClubId === club.id}
+                      />
+                    </label>
+                    <div className="club-review-actions">
+                      <button
+                        type="button"
+                        className="club-button"
+                        onClick={() => setCoordinatorIds((current) => ({ ...current, [club.id]: club.createdByUserId }))}
+                        disabled={busyClubId === club.id}
+                      >
+                        Use club creator
+                      </button>
+                      <button type="button" className="club-button club-button-danger" onClick={() => handleReview(club, 'REJECTED')} disabled={busyClubId === club.id}>
+                        Reject
+                      </button>
+                      <button type="button" className="club-button club-button-primary" onClick={() => handleReview(club, 'APPROVED')} disabled={busyClubId === club.id}>
+                        {busyClubId === club.id ? 'Saving...' : 'Approve club'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="club-empty-state">There are no pending club requests.</div>
+          )}
+
+          <section className="club-panel club-public-feed">
+            <div className="club-panel-heading">
+              <h2>All campus clubs</h2>
+              <span>{filteredAllClubs.length} shown</span>
+            </div>
+            <div className="event-status-tabs">
+              {['ALL', 'APPROVED', 'PENDING', 'REJECTED'].map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`club-button ${statusFilter === status ? 'club-button-primary' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === 'ALL' ? 'All' : status}
                 </button>
-                <button type="button" className="club-button club-button-primary" onClick={() => handleReview(club, 'APPROVED')} disabled={busyClubId === club.id}>
-                  {busyClubId === club.id ? 'Saving...' : 'Approve club'}
-                </button>
+              ))}
+            </div>
+            {filteredAllClubs.length ? (
+              <div className="club-grid">
+                {filteredAllClubs.map((club) => (
+                  <article className="club-card" key={club.id}>
+                    <div className="club-card-topline">
+                      <span className="club-category">{club.category}</span>
+                      <StatusBadge status={club.status} />
+                    </div>
+                    <h3>
+                      {club.status === 'APPROVED'
+                        ? <Link to={`/clubs/${club.id}`}>{club.name}</Link>
+                        : club.name}
+                    </h3>
+                    <p>{club.description}</p>
+                    <small>
+                      Coordinator: {club.coordinatorName || club.coordinatorUserId || 'Not assigned'}
+                    </small>
+                  </article>
+                ))}
               </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="club-empty-state">There are no pending club requests.</div>
+            ) : (
+              <div className="club-inline-empty">No clubs match this filter.</div>
+            )}
+          </section>
+        </>
       )}
     </PageLayout>
   );
@@ -621,7 +732,7 @@ export function CoordinatorClubPage({ Header }) {
   const [form, setForm] = useState({ name: '', description: '', category: '', contactEmail: '' });
   const [positionForm, setPositionForm] = useState({ title: '', description: '' });
   const [eventForm, setEventForm] = useState({
-    title: '', description: '', location: '', startsAt: '', endsAt: '',
+    title: '', description: '', category: '', location: '', startsAt: '', endsAt: '', registrationDeadline: '', capacity: '50',
   });
   const [editingEventId, setEditingEventId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -640,7 +751,7 @@ export function CoordinatorClubPage({ Header }) {
         fetchClubMembershipRequests(clubId),
         fetchClubMembers(clubId),
         fetchOpenClubPositions(clubId),
-        fetchClubEvents(clubId),
+        fetchManageClubEvents(clubId),
       ]);
       const applicationGroups = await Promise.all(positionResults.map(async (position) => [
         position.id,
@@ -768,28 +879,45 @@ export function CoordinatorClubPage({ Header }) {
       const eventData = {
         title: eventForm.title.trim(),
         description: eventForm.description.trim(),
+        category: eventForm.category.trim(),
         location: eventForm.location.trim(),
         startsAt: new Date(eventForm.startsAt).toISOString(),
         endsAt: new Date(eventForm.endsAt).toISOString(),
+        registrationDeadline: new Date(eventForm.registrationDeadline).toISOString(),
+        capacity: Number(eventForm.capacity),
       };
       if (editingEventId) {
         const updated = await updateClubEvent(clubId, editingEventId, eventData);
-        setEvents((current) => current.map((item) => item.id === updated.id ? updated : item)
-          .sort((first, second) => new Date(first.startsAt) - new Date(second.startsAt)));
-        setNotice('Club event updated.');
+        setEvents((current) => current.map((item) => item.id === updated.id ? updated : item));
+        setNotice('Draft event updated.');
       } else {
         const created = await createClubEvent(clubId, eventData);
-        setEvents((current) => [...current, created].sort(
-          (first, second) => new Date(first.startsAt) - new Date(second.startsAt),
-        ));
-        setNotice('Club event published.');
+        setEvents((current) => [created, ...current]);
+        setNotice('Event saved as draft. Submit it for admin approval when ready.');
       }
       setEditingEventId('');
-      setEventForm({ title: '', description: '', location: '', startsAt: '', endsAt: '' });
+      setEventForm({
+        title: '', description: '', category: '', location: '', startsAt: '', endsAt: '', registrationDeadline: '', capacity: '50',
+      });
     } catch (requestError) {
-      setError(requestError.message || 'Unable to publish this event.');
+      setError(requestError.message || 'Unable to save this event.');
     } finally {
       setSavingEvent(false);
+    }
+  }
+
+  async function handleSubmitEvent(event) {
+    setBusyId(event.id);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await submitClubEvent(clubId, event.id);
+      setEvents((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setNotice(`${event.title} submitted for administrator approval.`);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to submit this event.');
+    } finally {
+      setBusyId('');
     }
   }
 
@@ -798,8 +926,8 @@ export function CoordinatorClubPage({ Header }) {
     setError('');
     setNotice('');
     try {
-      await cancelClubEvent(clubId, event.id);
-      setEvents((current) => current.filter((item) => item.id !== event.id));
+      const updated = await cancelClubEvent(clubId, event.id);
+      setEvents((current) => current.map((item) => item.id === updated.id ? updated : item));
       if (editingEventId === event.id) stopEditingEvent();
       setNotice(`${event.title} was cancelled.`);
     } catch (requestError) {
@@ -817,16 +945,21 @@ export function CoordinatorClubPage({ Header }) {
     setEventForm({
       title: event.title,
       description: event.description,
+      category: event.category || '',
       location: event.location,
       startsAt: toLocalInput(event.startsAt),
       endsAt: toLocalInput(event.endsAt),
+      registrationDeadline: event.registrationDeadline ? toLocalInput(event.registrationDeadline) : '',
+      capacity: String(event.capacity || 50),
     });
     setEditingEventId(event.id);
   }
 
   function stopEditingEvent() {
     setEditingEventId('');
-    setEventForm({ title: '', description: '', location: '', startsAt: '', endsAt: '' });
+    setEventForm({
+      title: '', description: '', category: '', location: '', startsAt: '', endsAt: '', registrationDeadline: '', capacity: '50',
+    });
   }
 
   return (
@@ -868,7 +1001,14 @@ export function CoordinatorClubPage({ Header }) {
                 <div className="club-member-list">
                   {requests.map((membership) => (
                     <article className="club-member-row" key={membership.id}>
-                      <div><b>Student request</b><small>User ID: {membership.userId}</small></div>
+                      <div>
+                        <b>{membership.userName || 'Student request'}</b>
+                        <small>
+                          {membership.userEmail
+                            ? `${membership.userEmail}${membership.department ? ` · ${membership.department}` : ''}`
+                            : `User ID: ${membership.userId}`}
+                        </small>
+                      </div>
                       <div className="club-review-actions">
                         <button className="club-button club-button-danger" type="button" onClick={() => handleMembershipReview(membership, 'REJECTED')} disabled={busyId === membership.id}>Reject</button>
                         <button className="club-button club-button-primary" type="button" onClick={() => handleMembershipReview(membership, 'APPROVED')} disabled={busyId === membership.id}>Approve</button>
@@ -882,7 +1022,17 @@ export function CoordinatorClubPage({ Header }) {
                 <div className="club-member-list">
                   {members.map((membership) => (
                     <div className="club-member-row club-member-static" key={membership.id}>
-                      <div><b>{membership.clubRole === 'COORDINATOR' ? 'Coordinator' : 'Member'}</b><small>User ID: {membership.userId}</small></div>
+                      <div>
+                        <b>
+                          {membership.userName || (membership.clubRole === 'COORDINATOR' ? 'Coordinator' : 'Member')}
+                          {membership.userName ? ` · ${membership.clubRole === 'COORDINATOR' ? 'Coordinator' : 'Member'}` : ''}
+                        </b>
+                        <small>
+                          {membership.userEmail
+                            ? `${membership.userEmail}${membership.department ? ` · ${membership.department}` : ''}`
+                            : `User ID: ${membership.userId}`}
+                        </small>
+                      </div>
                       <StatusBadge status={membership.status} />
                     </div>
                   ))}
@@ -954,16 +1104,24 @@ export function CoordinatorClubPage({ Header }) {
               </div>
             </section>
             <section className="club-panel">
-              <div className="club-panel-heading"><h2>Club events</h2><span>{events.length} published</span></div>
+              <div className="club-panel-heading"><h2>Club events</h2><span>{events.length} total</span></div>
               <form className="club-edit-form" onSubmit={handleCreateEvent}>
-                <h3 className="club-form-subheading">{editingEventId ? 'Edit event' : 'Publish a new event'}</h3>
+                <h3 className="club-form-subheading">{editingEventId ? 'Edit draft event' : 'Create a draft event'}</h3>
                 <label className="club-form-field">Event title
                   <input required maxLength={160} value={eventForm.title} onChange={(event) => setEventForm((current) => ({ ...current, title: event.target.value }))} />
                 </label>
+                <div className="club-date-fields">
+                  <label className="club-form-field">Category
+                    <input required maxLength={80} placeholder="Workshop, Hackathon, Cultural..." value={eventForm.category} onChange={(event) => setEventForm((current) => ({ ...current, category: event.target.value }))} />
+                  </label>
+                  <label className="club-form-field">Capacity
+                    <input required type="number" min={1} value={eventForm.capacity} onChange={(event) => setEventForm((current) => ({ ...current, capacity: event.target.value }))} />
+                  </label>
+                </div>
                 <label className="club-form-field">Description
                   <textarea required maxLength={3000} rows={3} value={eventForm.description} onChange={(event) => setEventForm((current) => ({ ...current, description: event.target.value }))} />
                 </label>
-                <label className="club-form-field">Location
+                <label className="club-form-field">Venue / Location
                   <input required maxLength={200} value={eventForm.location} onChange={(event) => setEventForm((current) => ({ ...current, location: event.target.value }))} />
                 </label>
                 <div className="club-date-fields">
@@ -974,8 +1132,11 @@ export function CoordinatorClubPage({ Header }) {
                     <input required type="datetime-local" value={eventForm.endsAt} onChange={(event) => setEventForm((current) => ({ ...current, endsAt: event.target.value }))} />
                   </label>
                 </div>
+                <label className="club-form-field">Registration deadline
+                  <input required type="datetime-local" value={eventForm.registrationDeadline} onChange={(event) => setEventForm((current) => ({ ...current, registrationDeadline: event.target.value }))} />
+                </label>
                 <button className="club-button club-button-primary" type="submit" disabled={savingEvent}>
-                  {savingEvent ? 'Saving...' : editingEventId ? 'Save event changes' : 'Publish event'}
+                  {savingEvent ? 'Saving...' : editingEventId ? 'Save draft changes' : 'Save as draft'}
                 </button>
                 {editingEventId && (
                   <button className="club-button" type="button" onClick={stopEditingEvent} disabled={savingEvent}>
@@ -984,28 +1145,58 @@ export function CoordinatorClubPage({ Header }) {
                 )}
               </form>
               <div className="club-position-management-list">
-                {events.map((event) => (
-                  <article className="club-feed-card" key={event.id}>
-                    <div className="club-panel-heading">
-                      <h3>{event.title}</h3>
-                      <div className="club-review-actions">
-                        <button className="club-button" type="button" onClick={() => startEditingEvent(event)}>Edit</button>
-                        <button
-                          className="club-button club-button-danger"
-                          type="button"
-                          onClick={() => handleCancelEvent(event)}
-                          disabled={busyId === event.id}
-                        >Cancel</button>
+                {events.map((event) => {
+                  const canEditOrSubmit = event.status === 'DRAFT' || event.status === 'REJECTED';
+                  const canCancel = event.status !== 'CANCELLED' && event.status !== 'COMPLETED';
+                  return (
+                    <article className="club-feed-card" key={event.id}>
+                      <div className="club-panel-heading">
+                        <div>
+                          <span className="club-category">{event.category}</span>
+                          <h3>{event.title}</h3>
+                        </div>
+                        <StatusBadge status={event.status} />
                       </div>
-                    </div>
-                    <p>{event.description}</p>
-                    <div className="club-feed-meta">
-                      <time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleString()}</time>
-                      <span>{event.location}</span>
-                    </div>
-                  </article>
-                ))}
-                {!events.length && <div className="club-inline-empty">No published events yet.</div>}
+                      <p>{event.description}</p>
+                      <div className="club-feed-meta">
+                        <time dateTime={event.startsAt}>{new Date(event.startsAt).toLocaleString()}</time>
+                        <span>{event.location}</span>
+                        <span>{event.registeredCount}/{event.capacity} seats</span>
+                      </div>
+                      <div className="event-card-footer">
+                        <Link className="club-card-link" to={`/events/${event.id}`}>
+                          Details &amp; participants →
+                        </Link>
+                        <div className="club-review-actions">
+                          {canEditOrSubmit && (
+                            <>
+                              <button className="club-button" type="button" onClick={() => startEditingEvent(event)}>Edit</button>
+                              <button
+                                className="club-button club-button-primary"
+                                type="button"
+                                onClick={() => handleSubmitEvent(event)}
+                                disabled={busyId === event.id}
+                              >
+                                {busyId === event.id ? 'Submitting...' : 'Submit for approval'}
+                              </button>
+                            </>
+                          )}
+                          {canCancel && (
+                            <button
+                              className="club-button club-button-danger"
+                              type="button"
+                              onClick={() => handleCancelEvent(event)}
+                              disabled={busyId === event.id}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+                {!events.length && <div className="club-inline-empty">No club events yet.</div>}
               </div>
             </section>
           </div>

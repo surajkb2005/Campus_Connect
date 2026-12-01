@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ClubRepository extends JpaRepository<Club, UUID> {
+    List<Club> findAllByOrderByCreatedAtDesc();
     List<Club> findAllByStatusOrderByCreatedAtDesc(ClubStatus status);
     Optional<Club> findByIdAndStatus(UUID id, ClubStatus status);
 }

@@ -16,10 +16,11 @@ function SessionLoading() {
   );
 }
 
-export function HomeRedirect() {
+export function HomeRedirect({ LandingPage }) {
   const { user, isAuthenticated, loading } = useAuth();
   if (loading) return <SessionLoading />;
-  return <Navigate to={isAuthenticated ? getDashboardPath(user) : '/login'} replace />;
+  if (isAuthenticated) return <Navigate to={getDashboardPath(user)} replace />;
+  return LandingPage ? <LandingPage /> : <Navigate to="/login" replace />;
 }
 
 export function PublicOnlyRoute() {

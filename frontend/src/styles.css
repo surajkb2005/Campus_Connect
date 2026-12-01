@@ -456,3 +456,39 @@ button.club-primary-link { border: 0; }
 .account-panel .panel-link { margin-top: auto; }
 .donut-panel .donut-body { flex: 1; justify-content: center; }
 .club-position-apply .club-button { justify-self: start; }
+
+/* ---------- Event details, filters, registrations & profile edit ---------- */
+.event-filter-bar { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 14px; align-items: end; margin-bottom: 20px; }
+.event-filter-actions { display: flex; gap: 8px; }
+.event-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.event-detail-hero { padding: 28px; }
+.event-detail-hero h1 { margin: 10px 0 12px; font: 800 28px var(--display); letter-spacing: -.6px; }
+.event-detail-description { margin: 0 0 22px; color: var(--muted); font-size: 15.5px; line-height: 1.7; white-space: pre-line; }
+.event-meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 18px; border-radius: 16px; background: #fbfaff; border: 1px solid var(--line); }
+.event-meta-grid dt { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.event-meta-grid dd { margin: 4px 0 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.event-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 22px; }
+.event-participants-panel { margin-top: 22px; }
+.participant-table-wrap { overflow-x: auto; margin-top: 12px; }
+.participant-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.participant-table th, .participant-table td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.participant-table th { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.event-status-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.profile-edit-panel { margin-top: 22px; }
+.club-status-draft { background: #eef2ff; color: #3730a3; }
+.club-status-published, .club-status-confirmed { background: #ecfdf3; color: #027a48; }
+.club-status-full { background: #fef3c7; color: #b45309; }
+@media (max-width: 960px) {
+  .event-filter-bar { grid-template-columns: 1fr 1fr; }
+  .event-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .event-filter-bar, .event-meta-grid { grid-template-columns: 1fr; }
+}
+
+.landing-content { max-width: 1100px; }
+.landing-hero { padding: 36px; border-radius: 24px; background: #fff; border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(20, 16, 60, .06); }
+.landing-hero h1 { margin: 10px 0 14px; font: 800 36px/1.15 var(--display); letter-spacing: -.8px; max-width: 720px; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.landing-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+@media (max-width: 900px) { .landing-grid { grid-template-columns: 1fr; } }

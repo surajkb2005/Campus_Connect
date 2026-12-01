@@ -3,9 +3,10 @@ package com.campusconnect.club.service;
 import com.campusconnect.club.dto.ClubDtos.ClubApprovalRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubRequest;
 import com.campusconnect.club.dto.ClubDtos.ClubResponse;
-import com.campusconnect.club.dto.ClubDtos.MyMembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipReviewRequest;
+import com.campusconnect.club.dto.ClubDtos.MyMembershipResponse;
+import com.campusconnect.club.dto.ClubDtos.UserSummary;
 import com.campusconnect.club.entity.Club;
 import com.campusconnect.club.entity.ClubMembership;
 import com.campusconnect.club.entity.ClubRole;
@@ -15,23 +16,53 @@ import com.campusconnect.club.exception.ClubApiException;
 import com.campusconnect.club.repository.ClubMembershipRepository;
 import com.campusconnect.club.repository.ClubRepository;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Service
 public class ClubService {
 
+    private static final Logger log = LoggerFactory.getLogger(ClubService.class);
+    private static final String INTERNAL_SECRET_HEADER = "X-Internal-Secret";
+
     private final ClubRepository clubRepository;
     private final ClubMembershipRepository membershipRepository;
+    private final RestClient restClient;
+    private final String userServiceUrl;
+    private final String internalSecret;
 
     public ClubService(ClubRepository clubRepository, ClubMembershipRepository membershipRepository) {
         this.clubRepository = clubRepository;
         this.membershipRepository = membershipRepository;
+        this.restClient = null;
+        this.userServiceUrl = "";
+        this.internalSecret = "";
+    }
+
+    @Autowired
+    public ClubService(
+            ClubRepository clubRepository,
+            ClubMembershipRepository membershipRepository,
+            RestClient.Builder restClientBuilder,
+            @Value("${app.user-service-url:http://localhost:8081}") String userServiceUrl,
+            @Value("${app.internal-secret:dev-only-campusconnect-internal-secret}") String internalSecret) {
+        this.clubRepository = clubRepository;
+        this.membershipRepository = membershipRepository;
+        this.restClient = restClientBuilder.build();
+        this.userServiceUrl = userServiceUrl;
+        this.internalSecret = internalSecret;
     }
 
     @Transactional
@@ -44,7 +75,7 @@ public class ClubService {
         club.setStatus(ClubStatus.PENDING);
         club.setCreatedByUserId(creatorUserId);
         Club savedClub = clubRepository.saveAndFlush(club);
-        return toResponse(savedClub, null);
+        return toResponse(savedClub, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -60,10 +91,19 @@ public class ClubService {
     }
 
     @Transactional(readOnly = true)
+    public List<ClubResponse> listAllClubsForAdmin(ClubStatus status) {
+        List<Club> clubs = status != null
+                ? clubRepository.findAllByStatusOrderByCreatedAtDesc(status)
+                : clubRepository.findAllByOrderByCreatedAtDesc();
+        return toResponsesWithCoordinators(clubs);
+    }
+
+    @Transactional(readOnly = true)
     public ClubResponse getApprovedClub(UUID clubId) {
         Club club = clubRepository.findByIdAndStatus(clubId, ClubStatus.APPROVED)
                 .orElseThrow(() -> new ClubApiException(HttpStatus.NOT_FOUND, "Club not found"));
-        return toResponse(club, findCoordinatorUserId(clubId));
+        UUID coordinatorUserId = findCoordinatorUserId(clubId);
+        return toResponse(club, coordinatorUserId, fetchUserQuietly(coordinatorUserId));
     }
 
     @Transactional
@@ -91,7 +131,8 @@ public class ClubService {
             membershipRepository.save(coordinator);
         }
         Club savedClub = clubRepository.saveAndFlush(club);
-        return toResponse(savedClub, request.status() == ClubStatus.APPROVED ? coordinatorUserId : null);
+        UUID assignedCoord = request.status() == ClubStatus.APPROVED ? coordinatorUserId : null;
+        return toResponse(savedClub, assignedCoord, fetchUserQuietly(assignedCoord));
     }
 
     @Transactional
@@ -107,17 +148,15 @@ public class ClubService {
                     return existing;
                 })
                 .orElseGet(() -> newMembership(clubId, userId, ClubRole.MEMBER, MembershipStatus.PENDING));
-        return toMembershipResponse(membershipRepository.saveAndFlush(membership));
+        return toMembershipResponse(membershipRepository.saveAndFlush(membership), fetchUserQuietly(userId));
     }
 
     @Transactional(readOnly = true)
     public List<MembershipResponse> listMembershipRequests(UUID clubId, UUID coordinatorUserId) {
         requireCoordinator(clubId, coordinatorUserId);
-        return membershipRepository.findAllByClubIdAndStatusAndClubRoleOrderByRequestedAtAsc(
-                        clubId, MembershipStatus.PENDING, ClubRole.MEMBER)
-                .stream()
-                .map(this::toMembershipResponse)
-                .toList();
+        return toMembershipResponses(
+                membershipRepository.findAllByClubIdAndStatusAndClubRoleOrderByRequestedAtAsc(
+                        clubId, MembershipStatus.PENDING, ClubRole.MEMBER));
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +167,7 @@ public class ClubService {
         }
 
         List<UUID> clubIds = memberships.stream().map(ClubMembership::getClubId).distinct().toList();
-        Map<UUID, Club> clubs = new java.util.HashMap<>();
+        Map<UUID, Club> clubs = new HashMap<>();
         for (Club club : clubRepository.findAllById(clubIds)) {
             clubs.put(club.getId(), club);
         }
@@ -164,7 +203,8 @@ public class ClubService {
             throw new ClubApiException(HttpStatus.CONFLICT, "Only pending membership requests can be reviewed.");
         }
         membership.setStatus(request.status());
-        return toMembershipResponse(membershipRepository.saveAndFlush(membership));
+        ClubMembership saved = membershipRepository.saveAndFlush(membership);
+        return toMembershipResponse(saved, fetchUserQuietly(saved.getUserId()));
     }
 
     @Transactional(readOnly = true)
@@ -173,11 +213,9 @@ public class ClubService {
         if (!admin) {
             requireCoordinator(clubId, requesterUserId);
         }
-        return membershipRepository.findAllByClubIdAndStatusOrderByRequestedAtAsc(
-                        clubId, MembershipStatus.APPROVED)
-                .stream()
-                .map(this::toMembershipResponse)
-                .toList();
+        return toMembershipResponses(
+                membershipRepository.findAllByClubIdAndStatusOrderByRequestedAtAsc(
+                        clubId, MembershipStatus.APPROVED));
     }
 
     @Transactional
@@ -188,7 +226,7 @@ public class ClubService {
         club.setDescription(request.description().trim());
         club.setCategory(request.category().trim());
         club.setContactEmail(normalizeOptional(request.contactEmail()));
-        return toResponse(clubRepository.saveAndFlush(club), coordinatorUserId);
+        return toResponse(clubRepository.saveAndFlush(club), coordinatorUserId, fetchUserQuietly(coordinatorUserId));
     }
 
     @Transactional(readOnly = true)
@@ -232,16 +270,32 @@ public class ClubService {
                         clubIds, ClubRole.COORDINATOR, MembershipStatus.APPROVED)
                 .stream()
                 .collect(Collectors.toMap(ClubMembership::getClubId, ClubMembership::getUserId, (first, ignored) -> first));
+        Map<UUID, UserSummary> userCache = new HashMap<>();
         return clubs.stream()
-                .map(club -> toResponse(club, coordinators.get(club.getId())))
+                .map(club -> {
+                    UUID coordinatorId = coordinators.get(club.getId());
+                    UserSummary coordinator = coordinatorId == null
+                            ? null
+                            : userCache.computeIfAbsent(coordinatorId, this::fetchUserQuietly);
+                    return toResponse(club, coordinatorId, coordinator);
+                })
                 .toList();
     }
 
-    private ClubResponse toResponse(Club club, UUID coordinatorUserId) {
+    private ClubResponse toResponse(Club club, UUID coordinatorUserId, UserSummary coordinator) {
         return new ClubResponse(
-                club.getId(), club.getName(), club.getDescription(), club.getCategory(),
-                club.getContactEmail(), club.getStatus(), club.getCreatedByUserId(),
-                coordinatorUserId, club.getCreatedAt(), club.getUpdatedAt());
+                club.getId(),
+                club.getName(),
+                club.getDescription(),
+                club.getCategory(),
+                club.getContactEmail(),
+                club.getStatus(),
+                club.getCreatedByUserId(),
+                coordinatorUserId,
+                coordinator != null ? coordinator.name() : null,
+                coordinator != null ? coordinator.email() : null,
+                club.getCreatedAt(),
+                club.getUpdatedAt());
     }
 
     private ClubMembership newMembership(
@@ -255,11 +309,43 @@ public class ClubService {
         return membership;
     }
 
-    private MembershipResponse toMembershipResponse(ClubMembership membership) {
+    private List<MembershipResponse> toMembershipResponses(List<ClubMembership> memberships) {
+        Map<UUID, UserSummary> userCache = new HashMap<>();
+        return memberships.stream()
+                .map(membership -> toMembershipResponse(
+                        membership, userCache.computeIfAbsent(membership.getUserId(), this::fetchUserQuietly)))
+                .toList();
+    }
+
+    private MembershipResponse toMembershipResponse(ClubMembership membership, UserSummary user) {
         return new MembershipResponse(
-                membership.getId(), membership.getClubId(), membership.getUserId(),
-                membership.getClubRole(), membership.getStatus(),
-                membership.getRequestedAt(), membership.getUpdatedAt());
+                membership.getId(),
+                membership.getClubId(),
+                membership.getUserId(),
+                user != null ? user.name() : null,
+                user != null ? user.email() : null,
+                user != null ? user.department() : null,
+                user != null ? user.semester() : null,
+                membership.getClubRole(),
+                membership.getStatus(),
+                membership.getRequestedAt(),
+                membership.getUpdatedAt());
+    }
+
+    private UserSummary fetchUserQuietly(UUID userId) {
+        if (restClient == null || userId == null || userServiceUrl.isBlank()) {
+            return null;
+        }
+        try {
+            return restClient.get()
+                    .uri(userServiceUrl + "/internal/users/" + userId)
+                    .header(INTERNAL_SECRET_HEADER, internalSecret)
+                    .retrieve()
+                    .body(UserSummary.class);
+        } catch (RestClientException exception) {
+            log.warn("Unable to fetch user {} details from user-service", userId, exception);
+            return null;
+        }
     }
 
     private String normalizeOptional(String value) {

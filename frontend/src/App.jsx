@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { updateMyProfile } from './api.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
 import Icon from './components/Icons.jsx';
@@ -14,7 +15,12 @@ import {
   MyClubsPage,
   MyPositionApplicationsPage,
 } from './pages/ClubPages.jsx';
-import { AdminEventsPage, ClubEventsPage } from './pages/EventPages.jsx';
+import {
+  AdminEventsPage,
+  ClubEventsPage,
+  EventDetailsPage,
+  MyRegistrationsPage,
+} from './pages/EventPages.jsx';
 
 const initialRegistration = {
   name: '',
@@ -392,6 +398,26 @@ function getInitials(name) {
 
 function DashboardHeader({ role }) {
   const { user, logout } = useAuth();
+  if (!user) {
+    return (
+      <>
+        <div className="mobile-bar">
+          <Link to="/"><BrandMark /></Link>
+          <Link className="club-primary-link" to="/login">Sign in</Link>
+        </div>
+        <aside className="sidebar">
+          <Link to="/" className="sidebar-brand" aria-label="CampusConnect home"><BrandMark light /></Link>
+          <nav className="sidebar-nav" aria-label="Public navigation">
+            <NavLink to="/" end><Icon name="grid" size={20} /><span className="nav-label">Overview</span><span className="nav-short">Home</span></NavLink>
+            <NavLink to="/clubs"><Icon name="compass" size={20} /><span className="nav-label">Explore clubs</span><span className="nav-short">Clubs</span></NavLink>
+            <NavLink to="/events"><Icon name="calendar" size={20} /><span className="nav-label">Club events</span><span className="nav-short">Events</span></NavLink>
+            <NavLink to="/login"><Icon name="user" size={20} /><span className="nav-label">Sign in</span><span className="nav-short">Sign in</span></NavLink>
+            <NavLink to="/register"><Icon name="plus" size={20} /><span className="nav-label">Create account</span><span className="nav-short">Join</span></NavLink>
+          </nav>
+        </aside>
+      </>
+    );
+  }
   const isAdmin = role === 'ADMIN';
   const dashboardPath = isAdmin ? '/admin/dashboard' : '/student/dashboard';
   const items = isAdmin
@@ -407,6 +433,7 @@ function DashboardHeader({ role }) {
         { to: '/my-clubs', label: 'My clubs', short: 'Clubs', icon: 'users' },
         { to: '/my-applications', label: 'Applications', short: 'Apply', icon: 'briefcase' },
         { to: '/events', label: 'Club events', short: 'Events', icon: 'calendar' },
+        { to: '/my-registrations', label: 'Registrations', short: 'Tickets', icon: 'check' },
         { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
       ];
 
@@ -511,26 +538,28 @@ function Dashboard({ role }) {
     if (!data) return null;
     const now = Date.now();
     const upcoming = data.events
-      .filter((event) => event.status !== 'CANCELLED' && new Date(event.startsAt).getTime() >= now)
+      .filter((event) => event.status === 'PUBLISHED' && new Date(event.startsAt).getTime() >= now)
       .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
     const weeks = weeklyBuckets(data.events);
 
     if (isAdmin) {
-      const published = data.events.filter((event) => event.status !== 'CANCELLED').length;
-      const cancelled = data.events.length - published;
+      const published = data.events.filter((event) => event.status === 'PUBLISHED').length;
+      const pendingEvents = data.events.filter((event) => event.status === 'PENDING').length;
+      const cancelled = data.events.filter((event) => event.status === 'CANCELLED').length;
       return {
         upcoming,
         weeks,
         stats: [
           { to: '/admin/clubs', icon: 'shield', value: data.pendingClubs.length, label: 'Clubs awaiting review', note: data.pendingClubs.length ? 'Needs your decision' : 'Nothing waiting', tone: 'feature' },
+          { to: '/admin/events', icon: 'inbox', value: pendingEvents, label: 'Events awaiting review', note: pendingEvents ? 'Needs approval' : 'Nothing waiting' },
           { to: '/admin/clubs', icon: 'users', value: data.clubs.length, label: 'Approved clubs', note: 'Active on campus' },
-          { to: '/admin/events', icon: 'calendar', value: upcoming.length, label: 'Upcoming events', note: upcoming[0] ? `Next: ${formatDay(upcoming[0].startsAt)}` : 'None scheduled' },
-          { to: '/admin/events', icon: 'inbox', value: data.events.length, label: 'Events tracked', note: `${cancelled} cancelled` },
+          { to: '/admin/events', icon: 'calendar', value: published, label: 'Published events', note: `${cancelled} cancelled` },
         ],
         donutTitle: 'Event status',
         donutLabel: 'events',
         segments: [
           { label: 'Published', value: published, color: 'var(--mint)' },
+          { label: 'Pending', value: pendingEvents, color: 'var(--amber)' },
           { label: 'Cancelled', value: cancelled, color: 'var(--coral)' },
         ],
       };
@@ -540,6 +569,7 @@ function Dashboard({ role }) {
     const joined = data.memberships.filter((item) => item.status === 'APPROVED');
     const pending = count(data.memberships, 'PENDING');
     const appsPending = count(data.applications, 'PENDING');
+    const confirmedRegs = (data.registrations || []).filter((item) => item.status === 'CONFIRMED');
     const segments = [
       { label: 'Approved', value: count(data.memberships, 'APPROVED') + count(data.applications, 'APPROVED'), color: 'var(--mint)' },
       { label: 'Pending', value: pending + appsPending, color: 'var(--amber)' },
@@ -550,9 +580,9 @@ function Dashboard({ role }) {
       weeks,
       stats: [
         { to: '/my-clubs', icon: 'users', value: joined.length, label: 'Clubs joined', note: pending ? `${pending} request${pending > 1 ? 's' : ''} pending` : 'All caught up', tone: 'feature' },
-        { to: '/my-applications', icon: 'briefcase', value: data.applications.length, label: 'Applications', note: appsPending ? `${appsPending} awaiting reply` : 'None waiting' },
+        { to: '/my-registrations', icon: 'check', value: confirmedRegs.length, label: 'My registrations', note: confirmedRegs.length ? 'Active event seats' : 'None yet' },
         { to: '/events', icon: 'calendar', value: upcoming.length, label: 'Upcoming events', note: upcoming[0] ? `Next: ${formatDay(upcoming[0].startsAt)}` : 'Nothing scheduled' },
-        { to: '/clubs', icon: 'compass', value: data.clubs.length, label: 'Clubs to explore', note: 'Open for requests' },
+        { to: '/my-applications', icon: 'briefcase', value: data.applications.length, label: 'Applications', note: appsPending ? `${appsPending} awaiting reply` : 'None waiting' },
       ],
       donutTitle: 'Your activity',
       donutLabel: 'requests',
@@ -636,9 +666,45 @@ function Dashboard({ role }) {
 }
 
 function ProfilePage() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const role = user?.role || 'STUDENT';
   const isAdmin = role === 'ADMIN';
+  const [form, setForm] = useState({
+    name: user?.name || '',
+    department: user?.department || '',
+    semester: String(user?.semester || 1),
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setForm({
+      name: user?.name || '',
+      department: user?.department || '',
+      semester: String(user?.semester || 1),
+    });
+  }, [user]);
+
+  async function handleSave(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const updated = await updateMyProfile({
+        name: form.name.trim(),
+        department: form.department.trim(),
+        semester: Number(form.semester),
+      });
+      setUser(updated);
+      setNotice('Your profile has been updated.');
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to update your profile.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <main className="dashboard-shell">
@@ -648,7 +714,7 @@ function ProfilePage() {
           <div>
             <p className="page-date">Account</p>
             <h1>My profile</h1>
-            <p className="dashboard-lead">Your CampusConnect account information.</p>
+            <p className="dashboard-lead">View and update your CampusConnect account information.</p>
           </div>
         </header>
         <div className="profile-hero">
@@ -668,9 +734,85 @@ function ProfilePage() {
             <div><dt>User ID</dt><dd className="student-user-id">{user?.id || '—'}</dd></div>
           </dl>
         </div>
-        <div className="next-step-card">
-          <span className="next-step-icon"><Icon name="sparkle" size={18} /></span>
-          <div><b>Profile editing is coming soon</b><p>For now your details are read-only. Contact an administrator if something needs correcting.</p></div>
+        <section className="club-panel profile-edit-panel">
+          <div className="club-panel-heading"><h2>Edit profile</h2><span>Updates take effect immediately</span></div>
+          {notice && <div className="club-message club-message-success" role="status">{notice}</div>}
+          {error && <div className="club-message" role="alert">{error}</div>}
+          <form className="club-edit-form" onSubmit={handleSave}>
+            <label className="club-form-field">Full name
+              <input
+                required
+                maxLength={100}
+                value={form.name}
+                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+              />
+            </label>
+            <div className="club-date-fields">
+              <label className="club-form-field">Department
+                <input
+                  required
+                  list="department-options"
+                  maxLength={100}
+                  value={form.department}
+                  onChange={(event) => setForm((current) => ({ ...current, department: event.target.value }))}
+                />
+              </label>
+              <label className="club-form-field">Semester
+                <select
+                  required
+                  value={form.semester}
+                  onChange={(event) => setForm((current) => ({ ...current, semester: event.target.value }))}
+                >
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map((semester) => (
+                    <option key={semester} value={semester}>{semester}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <datalist id="department-options">
+              {departments.map((department) => <option key={department} value={department} />)}
+            </datalist>
+            <button className="club-button club-button-primary" type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save profile'}
+            </button>
+          </form>
+        </section>
+      </section>
+    </main>
+  );
+}
+
+function LandingPage() {
+  return (
+    <main className="dashboard-shell">
+      <DashboardHeader role="GUEST" />
+      <section className="dashboard-content landing-content">
+        <div className="landing-hero">
+          <p className="page-date">Campus Connect</p>
+          <h1>One place for campus clubs, events, and student participation.</h1>
+          <p className="dashboard-lead">
+            Discover approved student clubs, explore upcoming campus events, apply for club memberships, and register for events in seconds.
+          </p>
+          <div className="landing-actions">
+            <Link className="club-primary-link" to="/events">Explore events <Icon name="arrow" size={18} /></Link>
+            <Link className="club-secondary-link" to="/clubs">Browse clubs</Link>
+            <Link className="club-secondary-link" to="/login">Sign in</Link>
+            <Link className="club-secondary-link" to="/register">Create student account</Link>
+          </div>
+        </div>
+        <div className="landing-grid">
+          <article className="club-panel">
+            <h2>For Students</h2>
+            <p>Browse approved campus clubs, request membership, filter upcoming events, and manage your seat registrations.</p>
+          </article>
+          <article className="club-panel">
+            <h2>For Club Coordinators</h2>
+            <p>Update club details, review membership requests, draft and submit events for approval, and view event participants.</p>
+          </article>
+          <article className="club-panel">
+            <h2>For Administrators</h2>
+            <p>Review new club proposals, assign initial coordinators, approve submitted events, and track campus-wide activity.</p>
+          </article>
         </div>
       </section>
     </main>
@@ -681,6 +823,7 @@ export default function App() {
   return (
     <AuthProvider>
       <AppRoutes
+        LandingPage={LandingPage}
         AuthPage={AuthPage}
         DashboardPage={Dashboard}
         ProfilePage={ProfilePage}
@@ -693,6 +836,8 @@ export default function App() {
         AdminClubApprovalsPage={AdminClubApprovalsPage}
         AdminEventsPage={AdminEventsPage}
         ClubEventsPage={ClubEventsPage}
+        EventDetailsPage={EventDetailsPage}
+        MyRegistrationsPage={MyRegistrationsPage}
         CoordinatorClubPage={CoordinatorClubPage}
       />
     </AuthProvider>

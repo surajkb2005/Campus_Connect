@@ -35,6 +35,9 @@ public class ClubEvent {
     @Column(nullable = false, length = 3000)
     private String description;
 
+    @Column(nullable = false, length = 80)
+    private String category;
+
     @Column(nullable = false, length = 200)
     private String location;
 
@@ -43,6 +46,15 @@ public class ClubEvent {
 
     @Column(name = "ends_at", nullable = false)
     private Instant endsAt;
+
+    @Column(name = "registration_deadline", nullable = false)
+    private Instant registrationDeadline;
+
+    @Column(nullable = false)
+    private int capacity;
+
+    @Column(name = "registered_count", nullable = false)
+    private int registeredCount = 0;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -67,12 +79,20 @@ public class ClubEvent {
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
     public Instant getStartsAt() { return startsAt; }
     public void setStartsAt(Instant startsAt) { this.startsAt = startsAt; }
     public Instant getEndsAt() { return endsAt; }
     public void setEndsAt(Instant endsAt) { this.endsAt = endsAt; }
+    public Instant getRegistrationDeadline() { return registrationDeadline; }
+    public void setRegistrationDeadline(Instant registrationDeadline) { this.registrationDeadline = registrationDeadline; }
+    public int getCapacity() { return capacity; }
+    public void setCapacity(int capacity) { this.capacity = capacity; }
+    public int getRegisteredCount() { return registeredCount; }
+    public void setRegisteredCount(int registeredCount) { this.registeredCount = registeredCount; }
     public EventStatus getStatus() { return status; }
     public void setStatus(EventStatus status) { this.status = status; }
     public UUID getCreatedByUserId() { return createdByUserId; }

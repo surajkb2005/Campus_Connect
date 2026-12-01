@@ -1,8 +1,8 @@
 package com.campusconnect.event.config;
 
+import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,12 +25,19 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/error", "/actuator/health").permitAll()
+                .requestMatchers("/error", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/internal/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/events/admin").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/events", "/api/clubs/*/events").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/clubs/*/events").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.PATCH, "/api/events/*/approval").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/events/*/cancel").hasAnyRole("STUDENT", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/events/*/submit").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.POST, "/api/events").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.PUT, "/api/events/*").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/clubs/*/events").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/clubs/*/events/manage").hasAnyRole("STUDENT", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/clubs/*/events/**").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.PUT, "/api/clubs/*/events/**").hasRole("STUDENT")
-                .requestMatchers(HttpMethod.DELETE, "/api/clubs/*/events/**").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.DELETE, "/api/clubs/*/events/**").hasAnyRole("STUDENT", "ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));

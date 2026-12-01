@@ -89,6 +89,11 @@ export function updateMyProfile(profileData) {
   });
 }
 
+export function fetchUsersForAdmin(q = '') {
+  const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+  return request(`/api/users${query}`, { method: 'GET' });
+}
+
 export function fetchApprovedClubs() {
   return request('/api/clubs', { auth: false, method: 'GET' });
 }
@@ -106,6 +111,11 @@ export function createClub(clubData) {
 
 export function fetchPendingClubs() {
   return request('/api/clubs/pending', { method: 'GET' });
+}
+
+export function fetchAllClubsForAdmin(status) {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/api/clubs/admin${query}`, { method: 'GET' });
 }
 
 export function reviewClub(clubId, review) {
@@ -199,16 +209,32 @@ export function fetchMyPositionApplications() {
   return request('/api/position-applications/me', { method: 'GET' });
 }
 
-export function fetchEvents() {
-  return request('/api/events', { auth: false, method: 'GET' });
+export function fetchEvents(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  if (filters.category?.trim()) params.set('category', filters.category.trim());
+  if (filters.clubId) params.set('clubId', filters.clubId);
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  const query = params.toString();
+  return request(`/api/events${query ? `?${query}` : ''}`, { auth: false, method: 'GET' });
 }
 
-export function fetchAdminEvents() {
-  return request('/api/events/admin', { method: 'GET' });
+export function fetchEvent(eventId) {
+  return request(`/api/events/${encodeURIComponent(eventId)}`, { method: 'GET' });
+}
+
+export function fetchAdminEvents(status) {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/api/events/admin${query}`, { method: 'GET' });
 }
 
 export function fetchClubEvents(clubId) {
   return request(`/api/clubs/${encodeURIComponent(clubId)}/events`, { auth: false, method: 'GET' });
+}
+
+export function fetchManageClubEvents(clubId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events/manage`, { method: 'GET' });
 }
 
 export function createClubEvent(clubId, event) {
@@ -225,10 +251,49 @@ export function updateClubEvent(clubId, eventId, event) {
   });
 }
 
+export function submitClubEvent(clubId, eventId) {
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/events/${encodeURIComponent(eventId)}/submit`, {
+    method: 'POST',
+  });
+}
+
+export function reviewEvent(eventId, status) {
+  return request(`/api/events/${encodeURIComponent(eventId)}/approval`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
 export function cancelClubEvent(clubId, eventId) {
   return request(`/api/clubs/${encodeURIComponent(clubId)}/events/${encodeURIComponent(eventId)}`, {
     method: 'DELETE',
   });
+}
+
+export function cancelEventById(eventId) {
+  return request(`/api/events/${encodeURIComponent(eventId)}/cancel`, {
+    method: 'PATCH',
+  });
+}
+
+export function registerForEvent(eventId) {
+  return request(`/api/registrations/events/${encodeURIComponent(eventId)}`, {
+    method: 'POST',
+  });
+}
+
+export function cancelEventRegistration(eventId) {
+  return request(`/api/registrations/events/${encodeURIComponent(eventId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchMyRegistrations() {
+  return request('/api/registrations/me', { method: 'GET' });
+}
+
+export function fetchEventParticipants(eventId) {
+  return request(`/api/registrations/events/${encodeURIComponent(eventId)}`, { method: 'GET' });
 }
 
 export { API_BASE_URL };

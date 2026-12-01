@@ -5,6 +5,7 @@ import {
   fetchEvents,
   fetchMyClubMemberships,
   fetchMyPositionApplications,
+  fetchMyRegistrations,
   fetchPendingClubs,
 } from '../api.js';
 
@@ -24,7 +25,7 @@ export function weeklyBuckets(events, weeks = 6) {
     const label = new Date(from).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const count = events.filter((event) => {
       const time = new Date(event.startsAt).getTime();
-      return time >= from && time < to && event.status !== 'CANCELLED';
+      return time >= from && time < to && event.status === 'PUBLISHED';
     }).length;
     return { label, value: count };
   });
@@ -37,7 +38,13 @@ export default function useDashboardData(role) {
     let active = true;
     const jobs = role === 'ADMIN'
       ? [fetchPendingClubs(), fetchApprovedClubs(), fetchAdminEvents()]
-      : [fetchMyClubMemberships(), fetchMyPositionApplications(), fetchEvents(), fetchApprovedClubs()];
+      : [
+          fetchMyClubMemberships(),
+          fetchMyPositionApplications(),
+          fetchEvents(),
+          fetchApprovedClubs(),
+          fetchMyRegistrations(),
+        ];
 
     Promise.allSettled(jobs).then((results) => {
       if (!active) return;
@@ -46,7 +53,13 @@ export default function useDashboardData(role) {
       const lists = results.map(value);
       const data = role === 'ADMIN'
         ? { pendingClubs: lists[0], clubs: lists[1], events: lists[2] }
-        : { memberships: lists[0], applications: lists[1], events: lists[2], clubs: lists[3] };
+        : {
+            memberships: lists[0],
+            applications: lists[1],
+            events: lists[2],
+            clubs: lists[3],
+            registrations: lists[4],
+          };
       setState({ loading: false, failed: allFailed ? 'all' : failed ? 'some' : false, data });
     });
 

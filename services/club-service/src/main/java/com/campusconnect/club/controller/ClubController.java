@@ -6,6 +6,7 @@ import com.campusconnect.club.dto.ClubDtos.ClubResponse;
 import com.campusconnect.club.dto.ClubDtos.MyMembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipResponse;
 import com.campusconnect.club.dto.ClubDtos.MembershipReviewRequest;
+import com.campusconnect.club.entity.ClubStatus;
 import com.campusconnect.club.service.ClubService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -49,6 +50,12 @@ public class ClubController {
     @GetMapping("/pending")
     public List<ClubResponse> listPendingClubs() {
         return clubService.listPendingClubs();
+    }
+
+    @GetMapping("/admin")
+    public List<ClubResponse> listAllClubsForAdmin(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) ClubStatus status) {
+        return clubService.listAllClubsForAdmin(status);
     }
 
     @GetMapping("/{clubId}")

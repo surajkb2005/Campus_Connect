@@ -34,6 +34,8 @@ public final class ClubDtos {
             ClubStatus status,
             UUID createdByUserId,
             UUID coordinatorUserId,
+            String coordinatorName,
+            String coordinatorEmail,
             Instant createdAt,
             Instant updatedAt) {}
 
@@ -41,6 +43,10 @@ public final class ClubDtos {
             UUID id,
             UUID clubId,
             UUID userId,
+            String userName,
+            String userEmail,
+            String department,
+            Integer semester,
             ClubRole clubRole,
             MembershipStatus status,
             Instant requestedAt,
@@ -58,4 +64,12 @@ public final class ClubDtos {
             Instant updatedAt) {}
 
     public record CoordinatorCheckResponse(boolean isCoordinator) {}
+
+    public record UserSummary(
+            UUID id,
+            String name,
+            String email,
+            String department,
+            Integer semester,
+            String role) {}
 }

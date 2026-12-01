@@ -5,6 +5,7 @@ import com.campusconnect.user.entity.Role;
 import com.campusconnect.user.entity.User;
 import com.campusconnect.user.exception.ApiException;
 import com.campusconnect.user.repository.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,6 +54,15 @@ public class UserService {
 
     public UserResponse getProfile(UUID id) {
         return toResponse(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponse> searchUsers(String query) {
+        List<User> users = (query == null || query.isBlank())
+                ? repo.findTop50ByOrderByNameAsc()
+                : repo.findTop20ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByNameAsc(
+                        query.trim(), query.trim());
+        return users.stream().map(this::toResponse).toList();
     }
 
     @Transactional
