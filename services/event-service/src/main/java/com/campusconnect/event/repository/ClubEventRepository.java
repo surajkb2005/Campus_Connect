@@ -33,7 +33,7 @@ public interface ClubEventRepository extends JpaRepository<ClubEvent, UUID> {
             SET e.registeredCount = e.registeredCount + 1
             WHERE e.id = :eventId
               AND e.status = com.campusconnect.event.entity.EventStatus.PUBLISHED
-              AND e.registrationDeadline > :now
+              AND COALESCE(e.registrationDeadline, e.startsAt) > :now
               AND e.startsAt > :now
               AND e.registeredCount < e.capacity
             """)
