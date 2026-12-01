@@ -7,8 +7,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "adminEmail", "value": "admin@campusconnect.edu" },
-    { "key": "adminPassword", "value": "AdminPassword123!" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
     { "key": "adminToken", "value": "" },
     { "key": "studentToken", "value": "" },
     { "key": "studentUserId", "value": "" },
@@ -27,7 +27,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"asha@college.edu\",\n  \"password\": \"Password123!\",\n  \"department\": \"Computer Science and Engineering\",\n  \"semester\": 5\n}"
+              "raw": "{\n  \"name\": \"Asha Rao\",\n  \"email\": \"asha@college.edu\",\n  \"password\": \"<choose-password>\",\n  \"department\": \"Computer Science and Engineering\",\n  \"semester\": 5\n}"
             },
             "url": "{{baseUrl}}/api/auth/register"
           }
@@ -52,7 +52,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"asha@college.edu\",\n  \"password\": \"Password123!\"\n}"
+              "raw": "{\n  \"email\": \"asha@college.edu\",\n  \"password\": \"<choose-password>\"\n}"
             },
             "url": "{{baseUrl}}/api/auth/login"
           }

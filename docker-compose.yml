@@ -3,7 +3,7 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -25,12 +25,12 @@ services:
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@campusconnect.edu}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminPassword123!}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     networks:
       - campus_net
 
@@ -46,10 +46,10 @@ services:
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
       USER_SERVICE_URL: http://user-service:8081
     networks:
       - campus_net
@@ -66,10 +66,10 @@ services:
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
       CLUB_SERVICE_URL: http://club-service:8082
     networks:
       - campus_net
@@ -86,10 +86,10 @@ services:
     environment:
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-campusconnect_dev_pw}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-campusconnect-secret-change-me-32chars-min}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev-only-campusconnect-internal-secret}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
       USER_SERVICE_URL: http://user-service:8081
       CLUB_SERVICE_URL: http://club-service:8082
       EVENT_SERVICE_URL: http://event-service:8083

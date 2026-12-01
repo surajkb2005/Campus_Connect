@@ -40,7 +40,7 @@
 
 1. Open `http://localhost:5173/` and show the public landing page, **Explore Clubs**, and **Club Events** pages.
 2. Register two student accounts (Coordinator candidate + Participant student).
-3. Sign in as **Admin** (`admin@campusconnect.edu` / `AdminPassword123!`).
+3. Sign in as **Admin** (configured via `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
 4. As the first student, submit a club creation request (`/clubs/new`).
 5. As Admin (`/admin/clubs`), approve the club and assign the student as initial coordinator.
 6. Sign in as the second student, open the club, and click **Request to join**.

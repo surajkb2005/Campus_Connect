@@ -39,24 +39,24 @@ Start each Spring Boot service (`DB_PASSWORD` required if your MySQL root user h
 
 ```powershell
 # Terminal 1 — User Service (:8081)
-$env:DB_PASSWORD="your_mysql_password"
-$env:ADMIN_EMAIL="admin@college.edu"
-$env:ADMIN_PASSWORD="AdminPassword123!"
+$env:DB_PASSWORD="<your_mysql_password>"
+$env:ADMIN_EMAIL="<your_admin_email>"
+$env:ADMIN_PASSWORD="<your_admin_password>"
 cd Campus_Connect\services\user-service
 .\mvnw.cmd spring-boot:run
 
 # Terminal 2 — Club Service (:8082)
-$env:DB_PASSWORD="your_mysql_password"
+$env:DB_PASSWORD="<your_mysql_password>"
 cd Campus_Connect\services\club-service
 .\mvnw.cmd spring-boot:run
 
 # Terminal 3 — Event Service (:8083)
-$env:DB_PASSWORD="your_mysql_password"
+$env:DB_PASSWORD="<your_mysql_password>"
 cd Campus_Connect\services\event-service
 .\mvnw.cmd spring-boot:run
 
 # Terminal 4 — Registration Service (:8084)
-$env:DB_PASSWORD="your_mysql_password"
+$env:DB_PASSWORD="<your_mysql_password>"
 cd Campus_Connect\services\registration-service
 .\mvnw.cmd spring-boot:run
 
