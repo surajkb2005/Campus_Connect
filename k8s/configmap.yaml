@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: campus-connect-config
+  namespace: campus-connect
+data:
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  DB_USER: root
+  USER_SERVICE_URL: http://user-service:8081
+  CLUB_SERVICE_URL: http://club-service:8082
+  EVENT_SERVICE_URL: http://event-service:8083
+  REGISTRATION_SERVICE_URL: http://registration-service:8084
