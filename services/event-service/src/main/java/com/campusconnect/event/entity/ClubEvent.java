@@ -47,7 +47,7 @@ public class ClubEvent {
     @Column(name = "ends_at", nullable = false)
     private Instant endsAt;
 
-    @Column(name = "registration_deadline", nullable = false)
+    @Column(name = "registration_deadline")
     private Instant registrationDeadline;
 
     @Column(nullable = false)

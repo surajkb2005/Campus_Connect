@@ -3,6 +3,7 @@ package com.campusconnect.event.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,6 +21,7 @@ import com.campusconnect.event.entity.EventStatus;
 import com.campusconnect.event.exception.EventApiException;
 import com.campusconnect.event.repository.ClubEventRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -120,6 +122,24 @@ class EventServiceTest {
 
         assertEquals(1, response.registeredCount());
         assertEquals(20, response.capacity());
+    }
+
+    @Test
+    void legacyEventsUseADeadlineJustBeforeTheirStartTime() {
+        Instant startsAt = Instant.now().plusSeconds(7200);
+        ClubEvent event = toEntity(UUID.randomUUID(), UUID.randomUUID(), EventStatus.PUBLISHED);
+        event.setStartsAt(startsAt);
+        event.setRegistrationDeadline(null);
+
+        ClubEventRepository repository = mock(ClubEventRepository.class);
+        when(repository.findAllByStatusAndStartsAtAfterOrderByStartsAtAsc(
+                        eq(EventStatus.PUBLISHED), any(Instant.class)))
+                .thenReturn(List.of(event));
+
+        EventService service = new EventService(repository, RestClient.builder(), "http://club-service");
+        List<EventResponse> response = service.listPublishedEvents(null, null, null, null, null);
+
+        assertEquals(startsAt.minusSeconds(1), response.get(0).registrationDeadline());
     }
 
     private EventRequest validEventRequest() {

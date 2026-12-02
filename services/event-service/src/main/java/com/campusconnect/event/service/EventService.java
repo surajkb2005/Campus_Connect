@@ -135,7 +135,7 @@ public class EventService {
             throw new EventApiException(
                     HttpStatus.CONFLICT, "Only draft or rejected events can be submitted for approval.");
         }
-        validateTimeValues(event.getStartsAt(), event.getEndsAt(), event.getRegistrationDeadline());
+        validateTimeValues(event.getStartsAt(), event.getEndsAt(), registrationDeadline(event));
         event.setStatus(EventStatus.PENDING);
         return toResponse(eventRepository.saveAndFlush(event));
     }
@@ -178,7 +178,7 @@ public class EventService {
             if (event.getStatus() != EventStatus.PUBLISHED) {
                 throw new EventApiException(HttpStatus.CONFLICT, "This event is not open for registration.");
             }
-            if (!event.getRegistrationDeadline().isAfter(now) || !event.getStartsAt().isAfter(now)) {
+            if (!registrationDeadline(event).isAfter(now) || !event.getStartsAt().isAfter(now)) {
                 throw new EventApiException(HttpStatus.CONFLICT, "Registration for this event has closed.");
             }
             if (event.getRegisteredCount() >= event.getCapacity()) {
@@ -288,12 +288,18 @@ public class EventService {
                 event.getLocation(),
                 event.getStartsAt(),
                 event.getEndsAt(),
-                event.getRegistrationDeadline(),
+                registrationDeadline(event),
                 event.getCapacity(),
                 event.getRegisteredCount(),
                 event.getStatus(),
                 event.getCreatedByUserId(),
                 event.getCreatedAt(),
                 event.getUpdatedAt());
+    }
+
+    private Instant registrationDeadline(ClubEvent event) {
+        return event.getRegistrationDeadline() != null
+                ? event.getRegistrationDeadline()
+                : event.getStartsAt().minusSeconds(1);
     }
 }

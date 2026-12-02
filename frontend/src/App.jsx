@@ -614,7 +614,7 @@ function Dashboard({ role }) {
         {failed === 'some' && <div className="club-message" role="status">Some figures could not be loaded and may look low.</div>}
 
         <div className="stat-grid">
-          {(view?.stats || Array.from({ length: 4 }, (_, index) => ({ key: index, to: '#', icon: 'sparkle', value: 0, label: 'Loading', note: '' }))).map((stat, index) => (
+          {(view?.stats || Array.from({ length: 4 }, () => ({ to: '#', icon: 'sparkle', value: 0, label: 'Loading', note: '' }))).map((stat, index) => (
             <StatCard key={stat.label + index} {...stat} loading={loading} />
           ))}
         </div>
