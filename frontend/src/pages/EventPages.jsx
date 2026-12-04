@@ -707,7 +707,7 @@ export function AdminEventsPage({ Header }) {
                       <span>Capacity: {event.capacity}</span>
                     </div>
                     <div className="event-card-footer">
-                      <Link className="club-card-link" to={`/events/${event.id}`}>Inspect details →</Link>
+                      <Link className="club-secondary-link" to={`/events/${event.id}`}>Inspect details ↗</Link>
                       <div className="club-review-actions">
                         <button
                           className="club-button club-button-danger"
@@ -770,7 +770,7 @@ export function AdminEventsPage({ Header }) {
                       <span>{formatSeats(event)}</span>
                     </div>
                     <div className="event-card-footer">
-                      <Link className="club-card-link" to={`/events/${event.id}`}>View details &amp; participants →</Link>
+                      <Link className="club-secondary-link" to={`/events/${event.id}`}>View details &amp; participants ↗</Link>
                       {event.status !== 'CANCELLED' && event.status !== 'COMPLETED' && (
                         <button
                           className="club-button club-button-danger"
