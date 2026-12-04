@@ -8,6 +8,7 @@ import {
   fetchClubMembershipRequests,
   fetchClubPositionApplications,
   fetchClubEvents,
+  fetchEligibleOpenPositions,
   fetchManageClubEvents,
   fetchMyPositionApplications,
   fetchMyClubMemberships,
@@ -290,49 +291,179 @@ export function MyClubsPage({ Header }) {
 }
 
 export function MyPositionApplicationsPage({ Header }) {
+  const [memberships, setMemberships] = useState([]);
+  const [openPositions, setOpenPositions] = useState([]);
   const [applications, setApplications] = useState([]);
+  const [statements, setStatements] = useState({});
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function loadApplicationWorkspace() {
+    setError('');
+    try {
+      const membershipResults = await fetchMyClubMemberships();
+      setMemberships(membershipResults);
+      const hasApprovedClub = membershipResults.some((item) => item.status === 'APPROVED');
+      if (!hasApprovedClub) {
+        setOpenPositions([]);
+        setApplications([]);
+        return;
+      }
+      const [eligiblePositions, applicationResults] = await Promise.all([
+        fetchEligibleOpenPositions(),
+        fetchMyPositionApplications(),
+      ]);
+      setOpenPositions(eligiblePositions);
+      setApplications(applicationResults);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to load your applications.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    let active = true;
-    fetchMyPositionApplications()
-      .then((results) => { if (active) setApplications(results); })
-      .catch((requestError) => { if (active) setError(requestError.message || 'Unable to load your applications.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    loadApplicationWorkspace();
   }, []);
+
+  const approvedMemberships = useMemo(
+    () => memberships.filter((item) => item.status === 'APPROVED'),
+    [memberships],
+  );
+
+  const applicationByPosition = useMemo(
+    () => new Map(applications.map((item) => [item.positionId, item])),
+    [applications],
+  );
+
+  async function handleApply(position) {
+    setBusyId(position.id);
+    setError('');
+    setNotice('');
+    try {
+      await applyForClubPosition(
+        position.clubId,
+        position.id,
+        (statements[position.id] || '').trim(),
+      );
+      setStatements((current) => ({ ...current, [position.id]: '' }));
+      const updatedApps = await fetchMyPositionApplications();
+      setApplications(updatedApps);
+      setNotice(`Your application for ${position.title} in ${position.clubName} was sent to the club coordinator.`);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to submit your application.');
+    } finally {
+      setBusyId('');
+    }
+  }
 
   return (
     <PageLayout Header={Header}>
       <PageHeading
         eyebrow="Your opportunities"
-        title={<>My applications</>}
-        description="Only you and each club's coordinator can see the details of your applications."
-        action={<Link className="club-primary-link" to="/clubs">Find openings <span aria-hidden="true">↗</span></Link>}
+        title={<>Applications &amp; openings</>}
+        description="Apply for open positions inside clubs you belong to, and track your submitted applications."
+        action={<Link className="club-primary-link" to="/clubs">Explore clubs <span aria-hidden="true">↗</span></Link>}
       />
+      <Message type="success">{notice}</Message>
       <Message>{error}</Message>
-      {loading ? <LoadingMessage /> : applications.length ? (
-        <div className="club-grid">
-          {applications.map((application) => (
-            <article className="club-card" key={application.id}>
-              <div className="club-card-topline">
-                <span className="club-category">{application.clubName}</span>
-                <StatusBadge status={application.status} />
-              </div>
-              <h2>{application.positionTitle}</h2>
-              <p>{application.statement}</p>
-              <div className="club-card-footer">
-                <span className="club-membership-note">
-                  Applied {new Date(application.appliedAt).toLocaleDateString()}
-                </span>
-                <Link className="club-text-link" to={`/clubs/${application.clubId}`}>View club <span aria-hidden="true">↗</span></Link>
-              </div>
-            </article>
-          ))}
+      {loading ? <LoadingMessage /> : approvedMemberships.length === 0 ? (
+        <div className="club-empty-state">
+          You have not been accepted into any club yet. Once a club coordinator approves your membership request, open club positions and your applications will appear here.
         </div>
       ) : (
-        <div className="club-empty-state">You haven’t applied for a club position yet.</div>
+        <>
+          <section className="club-panel">
+            <div className="club-panel-heading">
+              <h2>Open positions in your clubs</h2>
+              <span>{openPositions.length} open</span>
+            </div>
+            {openPositions.length ? (
+              <div className="club-feed-list">
+                {openPositions.map((position) => {
+                  const existing = applicationByPosition.get(position.id);
+                  const alreadyActive = existing && existing.status !== 'REJECTED';
+                  return (
+                    <article className="club-feed-card" key={position.id}>
+                      <div className="club-panel-heading">
+                        <div>
+                          <span className="club-category">{position.clubName}</span>
+                          <h3>{position.title}</h3>
+                        </div>
+                        {existing && <StatusBadge status={existing.status} />}
+                      </div>
+                      <p>{position.description}</p>
+                      {alreadyActive ? (
+                        <div className="club-current-membership">
+                          <span>Your application status</span>
+                          <StatusBadge status={existing.status} />
+                        </div>
+                      ) : (
+                        <form
+                          className="club-position-apply"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            handleApply(position);
+                          }}
+                        >
+                          <label className="club-form-field">
+                            Why are you interested? <span className="club-field-optional">Up to 2000 characters</span>
+                            <textarea
+                              required
+                              maxLength={2000}
+                              rows={3}
+                              value={statements[position.id] || ''}
+                              onChange={(event) => setStatements((current) => ({
+                                ...current,
+                                [position.id]: event.target.value,
+                              }))}
+                            />
+                          </label>
+                          <button className="club-button club-button-primary" type="submit" disabled={busyId === position.id}>
+                            {busyId === position.id ? 'Sending...' : existing ? 'Apply again' : 'Apply for position'}
+                          </button>
+                        </form>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="club-inline-empty">None of your joined clubs have open positions right now.</div>
+            )}
+          </section>
+
+          <section className="club-panel club-public-feed">
+            <div className="club-panel-heading">
+              <h2>Submitted applications</h2>
+              <span>{applications.length}</span>
+            </div>
+            {applications.length ? (
+              <div className="club-grid">
+                {applications.map((application) => (
+                  <article className="club-card" key={application.id}>
+                    <div className="club-card-topline">
+                      <span className="club-category">{application.clubName}</span>
+                      <StatusBadge status={application.status} />
+                    </div>
+                    <h2>{application.positionTitle}</h2>
+                    <p>{application.statement}</p>
+                    <div className="club-card-footer">
+                      <span className="club-membership-note">
+                        Applied {new Date(application.appliedAt).toLocaleDateString()}
+                      </span>
+                      <Link className="club-text-link" to={`/clubs/${application.clubId}`}>View club <span aria-hidden="true">↗</span></Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="club-inline-empty">You haven’t applied for a club position yet.</div>
+            )}
+          </section>
+        </>
       )}
     </PageLayout>
   );
@@ -354,27 +485,35 @@ export function ClubDetailsPage({ Header }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchClub(clubId),
-      user ? fetchMyClubMemberships().catch(() => []) : Promise.resolve([]),
-      fetchOpenClubPositions(clubId),
-      fetchClubEvents(clubId),
-      user?.role === 'STUDENT' ? fetchMyPositionApplications().catch(() => []) : Promise.resolve([]),
-    ])
-      .then(([clubResult, membershipResults, positionResults, eventResults, applicationResults]) => {
+    async function loadClubDetails() {
+      try {
+        const [clubResult, membershipResults, eventResults] = await Promise.all([
+          fetchClub(clubId),
+          user ? fetchMyClubMemberships().catch(() => []) : Promise.resolve([]),
+          fetchClubEvents(clubId),
+        ]);
+        if (!active) return;
+        const currentMembership = membershipResults.find((item) => item.clubId === clubId) || null;
+        const canSeePositions = user && (user.role === 'ADMIN' || currentMembership?.status === 'APPROVED');
+        const [positionResults, applicationResults] = canSeePositions
+          ? await Promise.all([
+              fetchOpenClubPositions(clubId).catch(() => []),
+              user.role === 'STUDENT' ? fetchMyPositionApplications().catch(() => []) : Promise.resolve([]),
+            ])
+          : [[], []];
         if (!active) return;
         setClub(clubResult);
-        setMembership(membershipResults.find((item) => item.clubId === clubId) || null);
+        setMembership(currentMembership);
         setPositions(positionResults);
         setEvents(eventResults);
         setApplications(applicationResults.filter((item) => item.clubId === clubId));
-      })
-      .catch((requestError) => {
+      } catch (requestError) {
         if (active) setError(requestError.message || 'Unable to load this club.');
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
+    loadClubDetails();
     return () => { active = false; };
   }, [clubId, user?.role]);
 
@@ -479,53 +618,61 @@ export function ClubDetailsPage({ Header }) {
               </div>
             ) : <div className="club-inline-empty">No upcoming club posts yet.</div>}
           </section>
-          <section className="club-panel club-public-feed">
-            <div className="club-panel-heading"><h2>Open positions</h2><span>{positions.length} open</span></div>
-            {positions.length ? (
-              <div className="club-feed-list">
-                {positions.map((position) => {
-                  const application = applicationByPosition.get(position.id);
-                  return (
-                    <article className="club-feed-card" key={position.id}>
-                      <div className="club-feed-meta"><span>Open position</span></div>
-                      <h3>{position.title}</h3>
-                      <p>{position.description}</p>
-                      {application ? (
-                        <div className="club-current-membership">
-                          <span>Your application</span><StatusBadge status={application.status} />
-                        </div>
-                      ) : (
-                        <form
-                          className="club-position-apply"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            handlePositionApplication(position.id);
-                          }}
-                        >
-                          <label className="club-form-field">
-                            Why are you interested? <span className="club-field-optional">Up to 2000 characters</span>
-                            <textarea
-                              required
-                              maxLength={2000}
-                              rows={3}
-                              value={applicationStatements[position.id] || ''}
-                              onChange={(event) => setApplicationStatements((current) => ({
-                                ...current,
-                                [position.id]: event.target.value,
-                              }))}
-                            />
-                          </label>
-                          <button className="club-button club-button-primary" type="submit" disabled={busyId === position.id}>
-                            {busyId === position.id ? 'Sending...' : 'Apply for position'}
-                          </button>
-                        </form>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            ) : <div className="club-inline-empty">No open positions at the moment.</div>}
-          </section>
+          {membership?.status === 'APPROVED' && (
+            <section className="club-panel club-public-feed">
+              <div className="club-panel-heading"><h2>Open positions</h2><span>{positions.length} open</span></div>
+              {positions.length ? (
+                <div className="club-feed-list">
+                  {positions.map((position) => {
+                    const application = applicationByPosition.get(position.id);
+                    const alreadyActive = application && application.status !== 'REJECTED';
+                    return (
+                      <article className="club-feed-card" key={position.id}>
+                        <div className="club-feed-meta"><span>Open position</span></div>
+                        <h3>{position.title}</h3>
+                        <p>{position.description}</p>
+                        {alreadyActive ? (
+                          <div className="club-current-membership">
+                            <span>Your application</span><StatusBadge status={application.status} />
+                          </div>
+                        ) : (
+                          <form
+                            className="club-position-apply"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              handlePositionApplication(position.id);
+                            }}
+                          >
+                            {application?.status === 'REJECTED' && (
+                              <div className="club-current-membership">
+                                <span>Previous application</span><StatusBadge status={application.status} />
+                              </div>
+                            )}
+                            <label className="club-form-field">
+                              Why are you interested? <span className="club-field-optional">Up to 2000 characters</span>
+                              <textarea
+                                required
+                                maxLength={2000}
+                                rows={3}
+                                value={applicationStatements[position.id] || ''}
+                                onChange={(event) => setApplicationStatements((current) => ({
+                                  ...current,
+                                  [position.id]: event.target.value,
+                                }))}
+                              />
+                            </label>
+                            <button className="club-button club-button-primary" type="submit" disabled={busyId === position.id}>
+                              {busyId === position.id ? 'Sending...' : application ? 'Apply again' : 'Apply for position'}
+                            </button>
+                          </form>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : <div className="club-inline-empty">No open positions at the moment.</div>}
+            </section>
+          )}
         </>
       )}
     </PageLayout>

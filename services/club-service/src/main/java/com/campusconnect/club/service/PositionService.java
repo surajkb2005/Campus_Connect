@@ -2,12 +2,14 @@ package com.campusconnect.club.service;
 
 import com.campusconnect.club.dto.PositionDtos.ApplicationRequest;
 import com.campusconnect.club.dto.PositionDtos.ApplicationReviewRequest;
+import com.campusconnect.club.dto.PositionDtos.EligiblePositionResponse;
 import com.campusconnect.club.dto.PositionDtos.MyPositionApplicationResponse;
+import com.campusconnect.club.dto.PositionDtos.PositionApplicationResponse;
 import com.campusconnect.club.dto.PositionDtos.PositionRequest;
 import com.campusconnect.club.dto.PositionDtos.PositionResponse;
 import com.campusconnect.club.dto.PositionDtos.PositionReviewRequest;
-import com.campusconnect.club.dto.PositionDtos.PositionApplicationResponse;
 import com.campusconnect.club.entity.Club;
+import com.campusconnect.club.entity.ClubMembership;
 import com.campusconnect.club.entity.ClubPosition;
 import com.campusconnect.club.entity.ClubRole;
 import com.campusconnect.club.entity.ClubStatus;
@@ -22,6 +24,7 @@ import com.campusconnect.club.repository.ClubRepository;
 import com.campusconnect.club.repository.PositionApplicationRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -48,10 +51,48 @@ public class PositionService {
     }
 
     @Transactional(readOnly = true)
-    public List<PositionResponse> listOpenPositions(UUID clubId) {
+    public List<PositionResponse> listOpenPositions(UUID clubId, UUID requesterId, boolean admin) {
         requireApprovedClub(clubId);
+        if (!admin) {
+            requireApprovedMembership(clubId, requesterId);
+        }
         return positionRepository.findAllByClubIdAndStatusOrderByCreatedAtDesc(clubId, PositionStatus.OPEN)
                 .stream().map(this::toPositionResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<EligiblePositionResponse> listEligibleOpenPositions(UUID userId) {
+        List<UUID> memberClubIds = membershipRepository
+                .findAllByUserIdAndStatusOrderByRequestedAtDesc(userId, MembershipStatus.APPROVED)
+                .stream()
+                .map(ClubMembership::getClubId)
+                .distinct()
+                .toList();
+        if (memberClubIds.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Club> approvedClubs = clubRepository.findAllById(memberClubIds).stream()
+                .filter(club -> club.getStatus() == ClubStatus.APPROVED)
+                .collect(Collectors.toMap(Club::getId, club -> club));
+        if (approvedClubs.isEmpty()) {
+            return List.of();
+        }
+        return positionRepository
+                .findAllByClubIdInAndStatusOrderByCreatedAtDesc(approvedClubs.keySet(), PositionStatus.OPEN)
+                .stream()
+                .map(position -> {
+                    Club club = approvedClubs.get(position.getClubId());
+                    return new EligiblePositionResponse(
+                            position.getId(),
+                            position.getClubId(),
+                            club != null ? club.getName() : "Campus club",
+                            position.getTitle(),
+                            position.getDescription(),
+                            position.getStatus(),
+                            position.getCreatedAt(),
+                            position.getUpdatedAt());
+                })
+                .toList();
     }
 
     @Transactional
@@ -81,7 +122,8 @@ public class PositionService {
     public PositionApplicationResponse apply(
             UUID clubId, UUID positionId, UUID userId, ApplicationRequest request) {
         requireApprovedClub(clubId);
-        ClubPosition position = findOpenPosition(clubId, positionId);
+        requireApprovedMembership(clubId, userId);
+        findOpenPosition(clubId, positionId);
         PositionApplication application = applicationRepository.findByPositionIdAndUserId(positionId, userId)
                 .map(existing -> {
                     if (existing.getStatus() != PositionApplicationStatus.REJECTED) {
@@ -126,7 +168,18 @@ public class PositionService {
 
     @Transactional(readOnly = true)
     public List<MyPositionApplicationResponse> listMyApplications(UUID userId) {
-        List<PositionApplication> applications = applicationRepository.findAllByUserIdOrderByAppliedAtDesc(userId);
+        Set<UUID> approvedClubIds = membershipRepository
+                .findAllByUserIdAndStatusOrderByRequestedAtDesc(userId, MembershipStatus.APPROVED)
+                .stream()
+                .map(ClubMembership::getClubId)
+                .collect(Collectors.toSet());
+        if (approvedClubIds.isEmpty()) {
+            return List.of();
+        }
+        List<PositionApplication> applications = applicationRepository.findAllByUserIdOrderByAppliedAtDesc(userId)
+                .stream()
+                .filter(application -> approvedClubIds.contains(application.getClubId()))
+                .toList();
         if (applications.isEmpty()) return List.of();
 
         Map<UUID, ClubPosition> positions = positionRepository.findAllById(
@@ -158,6 +211,15 @@ public class PositionService {
     private void requireApprovedClub(UUID clubId) {
         if (clubRepository.findByIdAndStatus(clubId, ClubStatus.APPROVED).isEmpty()) {
             throw new ClubApiException(HttpStatus.NOT_FOUND, "Club not found");
+        }
+    }
+
+    private void requireApprovedMembership(UUID clubId, UUID userId) {
+        if (!membershipRepository.existsByClubIdAndUserIdAndStatus(
+                clubId, userId, MembershipStatus.APPROVED)) {
+            throw new ClubApiException(
+                    HttpStatus.FORBIDDEN,
+                    "Only approved club members can view or apply for positions in this club.");
         }
     }
 

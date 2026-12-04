@@ -26,6 +26,10 @@ public final class PositionDtos {
             UUID id, UUID clubId, String title, String description, PositionStatus status,
             Instant createdAt, Instant updatedAt) {}
 
+    public record EligiblePositionResponse(
+            UUID id, UUID clubId, String clubName, String title, String description, PositionStatus status,
+            Instant createdAt, Instant updatedAt) {}
+
     public record PositionApplicationResponse(
             UUID id, UUID positionId, UUID clubId, UUID userId, String statement,
             PositionApplicationStatus status, Instant appliedAt, Instant updatedAt) {}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   fetchAdminEvents,
   fetchApprovedClubs,
+  fetchEligibleOpenPositions,
   fetchEvents,
   fetchMyClubMemberships,
   fetchMyPositionApplications,
@@ -44,6 +45,7 @@ export default function useDashboardData(role) {
           fetchEvents(),
           fetchApprovedClubs(),
           fetchMyRegistrations(),
+          fetchEligibleOpenPositions(),
         ];
 
     Promise.allSettled(jobs).then((results) => {
@@ -59,6 +61,7 @@ export default function useDashboardData(role) {
             events: lists[2],
             clubs: lists[3],
             registrations: lists[4],
+            openPositions: lists[5],
           };
       setState({ loading: false, failed: allFailed ? 'all' : failed ? 'some' : false, data });
     });
