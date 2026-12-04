@@ -20,8 +20,14 @@ public interface ClubMembershipRepository extends JpaRepository<ClubMembership, 
 
     List<ClubMembership> findAllByUserIdOrderByRequestedAtDesc(UUID userId);
 
+    List<ClubMembership> findAllByUserIdAndStatusOrderByRequestedAtDesc(
+            UUID userId, MembershipStatus status);
+
     List<ClubMembership> findAllByClubIdInAndClubRoleAndStatus(
             Collection<UUID> clubIds, ClubRole clubRole, MembershipStatus status);
+
+    boolean existsByClubIdAndUserIdAndStatus(
+            UUID clubId, UUID userId, MembershipStatus status);
 
     boolean existsByClubIdAndUserIdAndClubRoleAndStatus(
             UUID clubId, UUID userId, ClubRole clubRole, MembershipStatus status);

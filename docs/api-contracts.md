@@ -35,13 +35,14 @@ Swagger UI is available directly on each service at `http://localhost:<port>/swa
 | `GET` | `/api/clubs/{clubId}/membership-requests` | Club Coordinator | View pending join requests |
 | `PATCH` | `/api/clubs/{clubId}/memberships/{membershipId}` | Club Coordinator | Approve/reject join request |
 | `GET` | `/api/clubs/{clubId}/members` | Coordinator / `ADMIN` | List approved members |
-| `GET` | `/api/clubs/{clubId}/positions` | Public | List open club positions |
+| `GET` | `/api/clubs/{clubId}/positions` | Approved Club Member / `ADMIN` | List open positions for a club you belong to |
 | `POST` | `/api/clubs/{clubId}/positions` | Club Coordinator | Create open position |
 | `PATCH` | `/api/clubs/{clubId}/positions/{positionId}` | Club Coordinator | Close/reopen position |
-| `POST` | `/api/clubs/{clubId}/positions/{positionId}/applications` | `STUDENT` | Submit private position application |
+| `POST` | `/api/clubs/{clubId}/positions/{positionId}/applications` | Approved Club Member (`STUDENT`) | Submit private position application |
 | `GET` | `/api/clubs/{clubId}/positions/{positionId}/applications` | Coordinator / `ADMIN` | Review applications |
 | `PATCH` | `/api/clubs/{clubId}/positions/{positionId}/applications/{applicationId}` | Club Coordinator | Approve/reject position application |
-| `GET` | `/api/position-applications/me` | `STUDENT` | View own position applications |
+| `GET` | `/api/position-applications/open` | `STUDENT` | List open positions across clubs where membership is `APPROVED` |
+| `GET` | `/api/position-applications/me` | `STUDENT` | View own position applications (for approved clubs) |
 | `GET` | `/internal/clubs/{clubId}/coordinators/{userId}/check` | Authenticated | Verify coordinator access for `userId` |
 
 ---

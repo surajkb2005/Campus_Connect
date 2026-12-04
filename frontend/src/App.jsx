@@ -569,7 +569,15 @@ function Dashboard({ role }) {
     const joined = data.memberships.filter((item) => item.status === 'APPROVED');
     const pending = count(data.memberships, 'PENDING');
     const appsPending = count(data.applications, 'PENDING');
+    const openPositions = data.openPositions || [];
     const confirmedRegs = (data.registrations || []).filter((item) => item.status === 'CONFIRMED');
+    const applicationsNote = !joined.length
+      ? 'Join a club to unlock positions'
+      : appsPending
+        ? `${appsPending} awaiting reply`
+        : openPositions.length
+          ? `${openPositions.length} open position${openPositions.length > 1 ? 's' : ''} to apply`
+          : 'No open positions';
     const segments = [
       { label: 'Approved', value: count(data.memberships, 'APPROVED') + count(data.applications, 'APPROVED'), color: 'var(--mint)' },
       { label: 'Pending', value: pending + appsPending, color: 'var(--amber)' },
@@ -582,7 +590,7 @@ function Dashboard({ role }) {
         { to: '/my-clubs', icon: 'users', value: joined.length, label: 'Clubs joined', note: pending ? `${pending} request${pending > 1 ? 's' : ''} pending` : 'All caught up', tone: 'feature' },
         { to: '/my-registrations', icon: 'check', value: confirmedRegs.length, label: 'My registrations', note: confirmedRegs.length ? 'Active event seats' : 'None yet' },
         { to: '/events', icon: 'calendar', value: upcoming.length, label: 'Upcoming events', note: upcoming[0] ? `Next: ${formatDay(upcoming[0].startsAt)}` : 'Nothing scheduled' },
-        { to: '/my-applications', icon: 'briefcase', value: data.applications.length, label: 'Applications', note: appsPending ? `${appsPending} awaiting reply` : 'None waiting' },
+        { to: '/my-applications', icon: 'briefcase', value: data.applications.length, label: 'Applications', note: applicationsNote },
       ],
       donutTitle: 'Your activity',
       donutLabel: 'requests',

@@ -2,6 +2,7 @@ package com.campusconnect.club.controller;
 
 import com.campusconnect.club.dto.PositionDtos.ApplicationRequest;
 import com.campusconnect.club.dto.PositionDtos.ApplicationReviewRequest;
+import com.campusconnect.club.dto.PositionDtos.EligiblePositionResponse;
 import com.campusconnect.club.dto.PositionDtos.MyPositionApplicationResponse;
 import com.campusconnect.club.dto.PositionDtos.PositionApplicationResponse;
 import com.campusconnect.club.dto.PositionDtos.PositionRequest;
@@ -34,8 +35,16 @@ public class PositionController {
     }
 
     @GetMapping("/clubs/{clubId}/positions")
-    public List<PositionResponse> listOpenPositions(@PathVariable UUID clubId) {
-        return positionService.listOpenPositions(clubId);
+    public List<PositionResponse> listOpenPositions(
+            @PathVariable UUID clubId,
+            @AuthenticationPrincipal Jwt jwt) {
+        boolean admin = "ADMIN".equals(jwt.getClaimAsString("role"));
+        return positionService.listOpenPositions(clubId, userId(jwt), admin);
+    }
+
+    @GetMapping("/position-applications/open")
+    public List<EligiblePositionResponse> listEligibleOpenPositions(@AuthenticationPrincipal Jwt jwt) {
+        return positionService.listEligibleOpenPositions(userId(jwt));
     }
 
     @PostMapping("/clubs/{clubId}/positions")

@@ -161,7 +161,11 @@ export function updateClub(clubId, clubData) {
 }
 
 export function fetchOpenClubPositions(clubId) {
-  return request(`/api/clubs/${encodeURIComponent(clubId)}/positions`, { auth: false, method: 'GET' });
+  return request(`/api/clubs/${encodeURIComponent(clubId)}/positions`, { method: 'GET' });
+}
+
+export function fetchEligibleOpenPositions() {
+  return request('/api/position-applications/open', { method: 'GET' });
 }
 
 export function createClubPosition(clubId, position) {
