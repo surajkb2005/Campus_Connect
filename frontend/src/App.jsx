@@ -365,7 +365,7 @@ function AuthPage({ mode }) {
         <div className="form-panel-top">
           <div className="mobile-brand"><BrandMark /></div>
           <span className="top-switch">
-            {mode === 'login' ? 'New here?' : 'Have an account?'}
+            {mode === 'login' ? 'New here?' : 'Do You Have an account?'}
             <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Create account' : 'Sign in'}</Link>
           </span>
         </div>
@@ -422,20 +422,20 @@ function DashboardHeader({ role }) {
   const dashboardPath = isAdmin ? '/admin/dashboard' : '/student/dashboard';
   const items = isAdmin
     ? [
-        { to: dashboardPath, label: 'Dashboard', icon: 'grid', end: true },
-        { to: '/admin/clubs', label: 'Club approvals', short: 'Approvals', icon: 'shield' },
-        { to: '/admin/events', label: 'Event tracker', short: 'Events', icon: 'calendar' },
-        { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
-      ]
+      { to: dashboardPath, label: 'Dashboard', icon: 'grid', end: true },
+      { to: '/admin/clubs', label: 'Club approvals', short: 'Approvals', icon: 'shield' },
+      { to: '/admin/events', label: 'Event tracker', short: 'Events', icon: 'calendar' },
+      { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
+    ]
     : [
-        { to: dashboardPath, label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
-        { to: '/clubs', label: 'Explore clubs', short: 'Explore', icon: 'compass' },
-        { to: '/my-clubs', label: 'My clubs', short: 'Clubs', icon: 'users' },
-        { to: '/my-applications', label: 'Applications', short: 'Apply', icon: 'briefcase' },
-        { to: '/events', label: 'Club events', short: 'Events', icon: 'calendar' },
-        { to: '/my-registrations', label: 'Registrations', short: 'Tickets', icon: 'check' },
-        { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
-      ];
+      { to: dashboardPath, label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
+      { to: '/clubs', label: 'Explore clubs', short: 'Explore', icon: 'compass' },
+      { to: '/my-clubs', label: 'My clubs', short: 'Clubs', icon: 'users' },
+      { to: '/my-applications', label: 'Applications', short: 'Apply', icon: 'briefcase' },
+      { to: '/events', label: 'Club events', short: 'Events', icon: 'calendar' },
+      { to: '/my-registrations', label: 'Registrations', short: 'Tickets', icon: 'check' },
+      { to: '/profile', label: 'My profile', short: 'Profile', icon: 'user' },
+    ];
 
   return (
     <>
