@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Runs ON the Azure VM. GitHub Actions copies it over and executes it via SSH.
-# Pulls the production/main branch, rebuilds only the images that changed,
+# Pulls the production branch, rebuilds only the images that changed,
 # imports them into k3s and restarts the matching deployments.
 set -euo pipefail
 
 REPO_DIR="$HOME/Campus_Connect"
-BRANCH="production/main"
+BRANCH="production"
 NS="campus-connect"
 SECRETS_BACKUP="$HOME/campus-connect-secrets.yaml"
 STATE_FILE="$HOME/.campus-connect-last-deployed-sha"
