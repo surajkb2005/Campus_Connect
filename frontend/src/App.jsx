@@ -365,7 +365,7 @@ function AuthPage({ mode }) {
         <div className="form-panel-top">
           <div className="mobile-brand"><BrandMark /></div>
           <span className="top-switch">
-            {mode === 'login' ? 'New here?' : 'Do You Have an account?'}
+            {mode === 'login' ? 'New here?' : 'Have an account?'}
             <Link to={mode === 'login' ? '/register' : '/login'}>{mode === 'login' ? 'Create account' : 'Sign in'}</Link>
           </span>
         </div>
